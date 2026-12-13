@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs ./gradlew with the given arguments up to four times (ADR 0012): Maven Central and the Gradle plugin portal have
+# Runs ./gradlew with the given arguments up to four times (taken from NightBaseline, its ADR 0012): Maven Central and the Gradle plugin portal have
 # answered 429 or failed the plugin resolution of a CI run. Used for the first Gradle invocation of a job, which
 # resolves the build's plugins; the exit code is the last attempt's.
 #

@@ -1,5 +1,5 @@
 [tools]
-java = "temurin-17"
+java = "temurin-21"
 python = "3.12"
 
 [env]

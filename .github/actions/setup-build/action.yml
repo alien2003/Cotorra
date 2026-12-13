@@ -1,0 +1,40 @@
+name: Set up the Android build
+description: JDK 21, Gradle (cache written only on main), missing Android SDK packages, retried plugin resolution.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK 21
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        # Fully open-source (MIT) cache implementation on top of actions/cache. Every ref reads the cache; only main
+        # writes it (CLAUDE.md, "Time budget").
+        cache-provider: basic
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+    - name: Install missing Android SDK packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        # compileSdk 37 is the minor-versioned platform "android-37.0"; AGP 9.5 defaults to build-tools 36.0.0.
+        PACKAGES=()
+        [ -d "$ANDROID_HOME/platforms/android-37.0" ] || PACKAGES+=("platforms;android-37.0")
+        [ -d "$ANDROID_HOME/build-tools/36.0.0" ] || PACKAGES+=("build-tools;36.0.0")
+        if [ "${#PACKAGES[@]}" -gt 0 ]; then
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "${PACKAGES[@]}" > /dev/null
+        fi
+        echo "SDK packages ready."
+
+    # Maven Central and the plugin portal have answered 429 in past projects: the first invocation, which resolves the
+    # build's plugins, is retried (.github/scripts/gradle-retry.sh).
+    - name: Resolve the build's plugins (retried)
+      shell: bash
+      run: .github/scripts/gradle-retry.sh help -q
