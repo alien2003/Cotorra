@@ -23,7 +23,7 @@ Stage 1 runs in parallel with stage 2. Stages 7-8 run while the nights of stage 
 - [x] Android SDK subset copied from NightBaseline (platforms 36/37, build-tools, platform-tools, cmdline-tools; no
       emulator, no system images)
 - [x] Platform research with cross-verification -> `docs/research/platform-facts.md` (8 topics, 175 claims, each
-      re-checked at the primary source by a second agent; 0 refuted, 18 corrected)
+      re-checked at the primary source by a second agent; 0 refuted, 16 corrected, 3 unverifiable and tagged as hypotheses)
 - [x] Gradle skeleton: version catalog, five modules + spike, module-graph and purity checks (ADR 0002, 0003)
 - [x] CI: checks (leaks, language), lint, unit (core/wear/phone), apk (+ network-permission check), e2e-wear and
       e2e-phone smoke on API 36 emulators; dependabot
