@@ -258,7 +258,12 @@ class NightService : Service() {
 
         fun wakeAt(context: Context): Long = AlarmScheduler.prefs(context).getLong(KEY_NIGHT_WAKE_AT, 0L)
 
-        /** Started from the visible spike screen, so the health FGS starts with while-in-use permissions. */
+        /**
+         * Started from the visible spike screen, so the health FGS starts with while-in-use permissions. A plain
+         * `startService` (not `startForegroundService`): a foreground app may start a service that then calls
+         * `startForeground`, and when `startForeground` is refused the service can stop itself without the system's
+         * "did not then call Service.startForeground()" crash.
+         */
         fun start(
             context: Context,
             wakeAtMillis: Long,
@@ -270,7 +275,7 @@ class NightService : Service() {
                 .putLong(KEY_NIGHT_WAKE_AT, wakeAtMillis)
                 .apply()
             SpikeLog.event(context, "night_start_requested", mapOf("wake_at" to wakeAtMillis))
-            context.startForegroundService(Intent(context, NightService::class.java).putExtra(EXTRA_WAKE_AT, wakeAtMillis))
+            context.startService(Intent(context, NightService::class.java).putExtra(EXTRA_WAKE_AT, wakeAtMillis))
             AlarmScheduler.scheduleRing(context, wakeAtMillis, AlarmScheduler.REASON_NIGHT)
         }
 
@@ -286,7 +291,7 @@ class NightService : Service() {
             setActive(context, false)
             SpikeLog.event(context, "night_stop_requested")
             context.stopService(Intent(context, NightService::class.java))
-            AlarmScheduler.cancelRing(context)
+            AlarmScheduler.cancelRing(context, AlarmScheduler.REASON_NIGHT)
         }
     }
 }

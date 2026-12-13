@@ -6,12 +6,13 @@ import android.content.Context
 import android.content.Intent
 import java.time.Instant
 
-private const val REQUEST_RING = 1
+private const val REQUEST_RING_TEST = 1
 private const val REQUEST_SHOW = 2
 private const val REQUEST_BASELINE = 3
+private const val REQUEST_RING_NIGHT = 4
 private const val PREFS = "spike"
 private const val KEY_BASELINE_ACTIVE = "baseline_active"
-private const val KEY_RING_AT = "ring_at"
+private const val KEY_RING_AT_PREFIX = "ring_at_"
 
 /** Baseline night: one battery row every 30 minutes through inexact alarms. */
 private const val BASELINE_INTERVAL_MS = 30L * 60L * 1000L
@@ -26,8 +27,15 @@ object AlarmScheduler {
 
     fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Wall-clock time of the pending ring, or 0 when none is scheduled by the spike. */
-    fun scheduledRingAt(context: Context): Long = prefs(context).getLong(KEY_RING_AT, 0L)
+    /**
+     * Wall-clock time of the pending ring for [reason], or 0 when none is scheduled by the spike. The test alarm and the
+     * night test's morning alarm have separate PendingIntents (request codes) and keys, so neither replaces or cancels
+     * the other.
+     */
+    fun scheduledRingAt(
+        context: Context,
+        reason: String,
+    ): Long = prefs(context).getLong(ringAtKey(reason), 0L)
 
     /** `setAlarmClock` with USE_EXACT_ALARM; returns false when the system refuses exact alarms. */
     fun scheduleRing(
@@ -41,7 +49,7 @@ object AlarmScheduler {
         if (allowed) {
             try {
                 alarms.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent(context)), ringIntent(context, reason))
-                prefs(context).edit().putLong(KEY_RING_AT, triggerAtMillis).apply()
+                prefs(context).edit().putLong(ringAtKey(reason), triggerAtMillis).apply()
                 scheduled = true
             } catch (e: SecurityException) {
                 SpikeLog.event(context, "alarm_schedule_failed", mapOf("error" to e.toString()))
@@ -60,15 +68,21 @@ object AlarmScheduler {
         return scheduled
     }
 
-    fun cancelRing(context: Context) {
-        context.service<AlarmManager>().cancel(ringIntent(context, REASON_TEST))
-        prefs(context).edit().putLong(KEY_RING_AT, 0L).apply()
-        SpikeLog.event(context, "alarm_cancel")
+    fun cancelRing(
+        context: Context,
+        reason: String,
+    ) {
+        context.service<AlarmManager>().cancel(ringIntent(context, reason))
+        clearRing(context, reason)
+        SpikeLog.event(context, "alarm_cancel", mapOf("reason" to reason))
     }
 
-    /** Called by the receiver when the ring alarm fired. */
-    fun clearRing(context: Context) {
-        prefs(context).edit().putLong(KEY_RING_AT, 0L).apply()
+    /** Called by the receiver when the ring alarm for [reason] fired. */
+    fun clearRing(
+        context: Context,
+        reason: String,
+    ) {
+        prefs(context).edit().putLong(ringAtKey(reason), 0L).apply()
     }
 
     fun isBaselineActive(context: Context): Boolean = prefs(context).getBoolean(KEY_BASELINE_ACTIVE, false)
@@ -100,10 +114,12 @@ object AlarmScheduler {
     ): PendingIntent =
         PendingIntent.getBroadcast(
             context,
-            REQUEST_RING,
+            if (reason == REASON_NIGHT) REQUEST_RING_NIGHT else REQUEST_RING_TEST,
             Intent(context, AlarmReceiver::class.java).setAction(ACTION_RING).putExtra(EXTRA_REASON, reason),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+
+    private fun ringAtKey(reason: String): String = KEY_RING_AT_PREFIX + reason
 
     private fun baselineIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(

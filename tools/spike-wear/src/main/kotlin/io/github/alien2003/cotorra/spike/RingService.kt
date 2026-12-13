@@ -72,6 +72,11 @@ class RingService : Service() {
                 acquire(WAKE_LOCK_TIMEOUT_MS)
             }
         if (!enterForeground(reason)) {
+            // The receiver started this service with startForegroundService, which is the ringing path under test.
+            // Stopping without a successful startForeground is expected to make the system crash the process
+            // ("Context.startForegroundService() did not then call Service.startForeground()"); this line and
+            // ring_foreground_failed are written first, so the log still shows why. Hypothesis until seen on the X3.
+            SpikeLog.event(this, "ring_stop_without_foreground", mapOf("expect" to "process_crash"))
             finishRinging("foreground_failed")
             return
         }

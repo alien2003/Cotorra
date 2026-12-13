@@ -35,11 +35,16 @@ device does. Raw logs stay in `.data/spike/` (git-ignored); only aggregates with
    to the front (direct start from the service and, separately logged, a full-screen intent). The ringing screen logs
    when and how it was resumed.
 4. **Heart-rate A/B**: 5 min `SensorManager.TYPE_HEART_RATE`, then 5 min Health Services `MeasureClient`, screen off;
-   logs sample count and intervals.
+   logs sample count and intervals. Both phases run under one partial wake lock (CPU awake), so the two sources are
+   compared under the same conditions; the screen-off case without a wake lock is the night test. Both phases count
+   only medium or high accuracy as reliable. The `MeasureClient` phase first logs the capabilities and is skipped
+   (`hr_measure_unsupported`) when `HEART_RATE_BPM` is not supported.
 5. **Night test**: the owner sets the wake time; a `health` foreground service runs until then with the accelerometer
    (batched, `maxReportLatency` 60 s), heart rate (`SensorManager`), off-body and step detector sensors. Per-minute
    aggregates: event counts per sensor, batch gaps, max delivery latency, heart-rate median, battery level, screen and
-   Doze state, service lifecycle (start, stop, unexpected restart). At the wake time the test alarm of screen 3 rings.
+   Doze state, service lifecycle (start, stop, unexpected restart). At the wake time the test alarm of screen 3 rings
+   (its own PendingIntent, so a separate 2-minute test alarm neither replaces nor cancels it; only this morning alarm
+   stops the night service).
 6. **Baseline night** (optional second night): no sensors, only battery level every 30 min by inexact alarms.
 7. **Data Layer**: connected nodes (name, nearby), capability lookup of the phone app, ping message with round-trip
    time, an urgent DataItem; repeatable with the phone's Bluetooth off to see the failure and the recovery.
@@ -52,9 +57,9 @@ Logs are files in the watch spike's private storage, directory `files/spike/` (`
 
 | File | Written by | Content |
 |---|---|---|
-| `events.jsonl` | every screen and service | One JSON object per line: permission results, vibration tests, alarm schedule/fire/cancel, ringing path (`ring_foreground_started`, `ring_vibration_started`, `ring_direct_start_called`, `ring_screen_check`, `ringing_activity_create` / `_new_intent` / `_resume` / `_pause` with `source` = `service_direct_start`, `full_screen_intent`, `notification_tap` or `ongoing_activity_touch`, `ring_stopped`), night service lifecycle (`night_create`, `night_start_command` with `restarted_by_system`, `night_sensor` per sensor with wake-up flag and FIFO sizes, `night_offbody`, `night_trim_memory`, `night_task_removed`, `night_destroy`), baseline start/stop. |
+| `events.jsonl` | every screen and service | One JSON object per line: permission results, vibration tests, alarm schedule/fire/cancel, ringing path (`ring_foreground_started`, or `ring_foreground_failed` plus `ring_stop_without_foreground`, after which a system crash of the process is expected because the receiver used `startForegroundService`, `ring_vibration_started`, `ring_direct_start_called`, `ring_screen_check`, `ringing_activity_create` / `_new_intent` / `_resume` / `_pause` with `source` = `service_direct_start`, `full_screen_intent`, `notification_tap` or `ongoing_activity_touch`, `ring_stopped`), night service lifecycle (`night_create`, `night_start_command` with `restarted_by_system`, `night_sensor` per sensor with wake-up flag and FIFO sizes, `night_offbody`, `night_trim_memory`, `night_task_removed`, `night_destroy`), baseline start/stop. |
 | `night.csv` | night test (screen 5) | One row per minute: `wall_time, elapsed_ms, uptime_ms, accel_count, accel_max_gap_ms, accel_max_latency_ms, hr_count, hr_median_bpm, offbody, steps, battery_pct, charging, screen_interactive, device_idle, flush_ok`. The last row (`flush_ok` empty) is written when the service stops. |
-| `hr_ab.jsonl` | heart-rate A/B (screen 4) | One line per heart-rate sample (`source` = `sensor_manager` or `measure_client`, boot-relative `sample_ms`, `bpm`, accuracy), availability changes, and a `hr_phase_summary` per phase (samples, unreliable, median bpm, median and max interval). |
+| `hr_ab.jsonl` | heart-rate A/B (screen 4) | One line per heart-rate sample (`source` = `sensor_manager` or `measure_client`, boot-relative `sample_ms`, `bpm`, accuracy), availability changes, `hr_measure_capabilities`, and a `hr_phase_summary` per phase (samples, unreliable, median bpm, median and max interval, phase start and end in `elapsedRealtime` and `uptimeMillis`, suspended time, wake lock held). |
 | `baseline.csv` | baseline night (screen 6) | `wall_time, elapsed_ms, uptime_ms, battery_pct, charging, screen_interactive, device_idle` every 30 minutes (inexact alarms). |
 | `datalayer.jsonl` | Data Layer probe (screen 7) | `nodes`, `capability`, `ping_sent`, `pong` (with `rtt_ms`), `data_put`, and `*_failed` lines with the error. |
 

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
@@ -40,6 +42,9 @@ private const val WAKE_STEP_MS = 15L * 60L * 1000L
 private const val MIN_NIGHT_MS = 5L * 60L * 1000L
 private const val DEFAULT_WAKE_HOUR = 7
 private const val MAX_RESULT_LINES = 20
+
+/** How often the test-alarm and night screens re-read state that the alarm receiver changes in the background. */
+private const val STATE_REFRESH_MS = 2_000L
 private const val READ_HEART_RATE = "android.permission.health.READ_HEART_RATE"
 private const val READ_HEALTH_DATA_IN_BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
 
@@ -139,6 +144,12 @@ private fun VibrationScreen(onBack: () -> Unit) {
 private fun TestAlarmScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var status by remember { mutableStateOf(describeRing(context)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(STATE_REFRESH_MS)
+            status = describeRing(context)
+        }
+    }
     SpikeList(title = Screen.TEST_ALARM.title, onBack = onBack) {
         item { InfoText(status) }
         item {
@@ -149,7 +160,7 @@ private fun TestAlarmScreen(onBack: () -> Unit) {
         }
         item {
             ActionButton("Cancel test alarm") {
-                AlarmScheduler.cancelRing(context)
+                AlarmScheduler.cancelRing(context, AlarmScheduler.REASON_TEST)
                 status = describeRing(context)
             }
         }
@@ -165,7 +176,9 @@ private fun HeartRateScreen(onBack: () -> Unit) {
         item { InfoText("5 min SensorManager, then 5 min Health Services. Turn the screen off after start.") }
         item {
             ActionButton("Start A/B") {
-                context.startForegroundService(Intent(context, HrAbService::class.java))
+                // startService, not startForegroundService: the screen is visible, and a refused startForeground can
+                // then end in stopSelf without a "did not call startForeground" crash.
+                context.startService(Intent(context, HrAbService::class.java))
             }
         }
         item {
@@ -181,6 +194,13 @@ private fun NightScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var wakeAt by remember { mutableStateOf(initialWakeAt(context)) }
     var active by remember { mutableStateOf(NightService.isActive(context)) }
+    LaunchedEffect(Unit) {
+        // The morning alarm stops the night test in the background; re-read the flag so the screen does not go stale.
+        while (true) {
+            delay(STATE_REFRESH_MS)
+            active = NightService.isActive(context)
+        }
+    }
     SpikeList(title = Screen.NIGHT.title, onBack = onBack) {
         item { InfoText("Wake at ${formatTime(wakeAt)}") }
         item { InfoText(if (active) "Night test running" else "Night test stopped") }
@@ -337,8 +357,8 @@ private fun stopRinging(context: Context) {
 }
 
 private fun describeRing(context: Context): String {
-    val at = AlarmScheduler.scheduledRingAt(context)
-    return if (at > 0L) "Alarm at ${formatTime(at)}" else "No alarm scheduled"
+    val at = AlarmScheduler.scheduledRingAt(context, AlarmScheduler.REASON_TEST)
+    return if (at > 0L) "Test alarm at ${formatTime(at)}" else "No test alarm scheduled"
 }
 
 private fun initialWakeAt(context: Context): Long {

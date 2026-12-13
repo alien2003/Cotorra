@@ -9,8 +9,8 @@ private val BASELINE_HEADER =
     listOf("wall_time", "elapsed_ms", "uptime_ms", "battery_pct", "charging", "screen_interactive", "device_idle")
 
 /**
- * Receives the spike's alarms. The ring alarm (test alarm or the night test's morning alarm) stops the night service and
- * starts the systemExempted ringing service at once, inside the alarm's FGS-start allowance.
+ * Receives the spike's alarms. The ring alarm (test alarm or the night test's morning alarm) starts the systemExempted
+ * ringing service at once, inside the alarm's FGS-start allowance; the morning alarm also stops the night service.
  */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(
@@ -29,11 +29,14 @@ class AlarmReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val reason = intent.getStringExtra(AlarmScheduler.EXTRA_REASON) ?: "unknown"
-        AlarmScheduler.clearRing(context)
+        AlarmScheduler.clearRing(context, reason)
         SpikeLog.event(context, "alarm_fired", mapOf("reason" to reason) + DeviceState.read(context).asMap())
-        val nightStopped = context.stopService(Intent(context, NightService::class.java))
-        if (nightStopped) {
-            SpikeLog.event(context, "night_stopped_by_alarm")
+        // Only the night test's morning alarm ends the night test; a test alarm leaves a running night test alone.
+        if (reason == AlarmScheduler.REASON_NIGHT) {
+            val nightStopped = context.stopService(Intent(context, NightService::class.java))
+            if (nightStopped) {
+                SpikeLog.event(context, "night_stopped_by_alarm")
+            }
         }
         val ring = Intent(context, RingService::class.java).putExtra(AlarmScheduler.EXTRA_REASON, reason)
         try {
