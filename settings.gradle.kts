@@ -36,6 +36,8 @@ include(":algo-cli")
 include(":wear")
 include(":phone")
 
-// Stage 1 spike for the OPPO Watch X3 (ADR 0002): never released, own applicationId.
+// Stage 1 spike for the OPPO Watch X3 (ADR 0002): never released, own applicationId (shared by watch and phone).
 include(":spike-wear")
 project(":spike-wear").projectDir = file("tools/spike-wear")
+include(":spike-phone")
+project(":spike-phone").projectDir = file("tools/spike-phone")

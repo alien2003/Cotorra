@@ -77,6 +77,7 @@ subprojects {
  *   wear -> core-algo, core-data
  *   phone -> core-algo, core-data
  *   spike-wear -> (nothing)
+ *   spike-phone -> (nothing)
  * It also asserts that :core-data and :core-algo apply no Android Gradle plugin. The runtime-classpath purity of the
  * pure modules is verified by their own verifyPureJvmRuntimeClasspath tasks.
  */
@@ -95,6 +96,7 @@ val verifyModuleGraph =
                 ":wear" to listOf(":core-algo", ":core-data"),
                 ":phone" to listOf(":core-algo", ":core-data"),
                 ":spike-wear" to emptyList(),
+                ":spike-phone" to emptyList(),
             )
         val androidPluginIds =
             listOf(

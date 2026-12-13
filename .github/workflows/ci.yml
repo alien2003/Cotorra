@@ -104,14 +104,15 @@ jobs:
       - uses: ./.github/actions/setup-build
       - name: Assemble debug APKs, merge release manifests
         run: >-
-          ./gradlew :wear:assembleDebug :phone:assembleDebug :spike-wear:assembleDebug
+          ./gradlew :wear:assembleDebug :phone:assembleDebug :spike-wear:assembleDebug :spike-phone:assembleDebug
           :wear:processReleaseMainManifest :phone:processReleaseMainManifest
       - name: No network permission in the APKs and the release manifests
         run: |
           set -euo pipefail
           aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
           bad=0
-          for apk in wear/build/outputs/apk/debug/*.apk phone/build/outputs/apk/debug/*.apk; do
+          for apk in wear/build/outputs/apk/debug/*.apk phone/build/outputs/apk/debug/*.apk \
+            tools/spike-wear/build/outputs/apk/debug/*.apk tools/spike-phone/build/outputs/apk/debug/*.apk; do
             if "$aapt2" dump permissions "$apk" | grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)"; then
               echo "::error::$apk requests a network permission"; bad=1
             fi
@@ -144,6 +145,13 @@ jobs:
         with:
           name: cotorra-spike-debug
           path: tools/spike-wear/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 5
+      - name: Upload spike phone debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cotorra-spike-phone-debug
+          path: tools/spike-phone/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 5
 

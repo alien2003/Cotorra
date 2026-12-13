@@ -1,6 +1,7 @@
 # X3 spike (stage 1)
 
-Date: 2026-12-13. Status: protocol written, spike app in progress, no device results yet.
+Date: 2026-12-13. Status: protocol written, spike apps written (not yet built by CI, not yet run on the device), no
+device results yet.
 
 Goal: before the main development, check on the OPPO Watch X3 (Wear OS 6, ColorOS Watch, dual-chip) the risks that
 could change the product design. Facts from documentation are in `platform-facts.md`; this file records what the real
@@ -19,7 +20,10 @@ device does. Raw logs stay in `.data/spike/` (git-ignored); only aggregates with
 ## The spike apps
 - `tools/spike-wear` (`io.github.alien2003.cotorra.spike`, watch) and `tools/spike-phone` (same applicationId, phone).
   Debug builds from the same CI job, so both carry the same debug signature (the Data Layer requires it). Install both
-  from one CI run.
+  from one CI run: artifacts `cotorra-spike-debug` (watch) and `cotorra-spike-phone-debug` (phone) of the `apk` job.
+- The phone spike declares the capability `cotorra_spike_phone` (`res/values/wear.xml`) and answers `/spike/ping` with
+  `/spike/pong` (same payload) from a `WearableListenerService`, which also records the watch's `/spike/item`
+  DataItems.
 - Never released; separate applicationId, so the real app is not affected.
 
 ### Watch screens
@@ -44,9 +48,24 @@ device does. Raw logs stay in `.data/spike/` (git-ignored); only aggregates with
 Lists connected nodes, answers pings, shows the last DataItem from the watch and its age.
 
 ### Export
-Logs are files in the spike's private storage. The main session pulls them with
-`"$ADB_WIN" -s <watch> exec-out run-as io.github.alien2003.cotorra.spike ...` into `.data/spike/` (with the owner's
-permission, CLAUDE.md hard rule 5), then uninstalls both spike apps.
+Logs are files in the watch spike's private storage, directory `files/spike/` (`Context.filesDir`), append-only:
+
+| File | Written by | Content |
+|---|---|---|
+| `events.jsonl` | every screen and service | One JSON object per line: permission results, vibration tests, alarm schedule/fire/cancel, ringing path (`ring_foreground_started`, `ring_vibration_started`, `ring_direct_start_called`, `ring_screen_check`, `ringing_activity_create` / `_new_intent` / `_resume` / `_pause` with `source` = `service_direct_start`, `full_screen_intent`, `notification_tap` or `ongoing_activity_touch`, `ring_stopped`), night service lifecycle (`night_create`, `night_start_command` with `restarted_by_system`, `night_sensor` per sensor with wake-up flag and FIFO sizes, `night_offbody`, `night_trim_memory`, `night_task_removed`, `night_destroy`), baseline start/stop. |
+| `night.csv` | night test (screen 5) | One row per minute: `wall_time, elapsed_ms, uptime_ms, accel_count, accel_max_gap_ms, accel_max_latency_ms, hr_count, hr_median_bpm, offbody, steps, battery_pct, charging, screen_interactive, device_idle, flush_ok`. The last row (`flush_ok` empty) is written when the service stops. |
+| `hr_ab.jsonl` | heart-rate A/B (screen 4) | One line per heart-rate sample (`source` = `sensor_manager` or `measure_client`, boot-relative `sample_ms`, `bpm`, accuracy), availability changes, and a `hr_phase_summary` per phase (samples, unreliable, median bpm, median and max interval). |
+| `baseline.csv` | baseline night (screen 6) | `wall_time, elapsed_ms, uptime_ms, battery_pct, charging, screen_interactive, device_idle` every 30 minutes (inexact alarms). |
+| `datalayer.jsonl` | Data Layer probe (screen 7) | `nodes`, `capability`, `ping_sent`, `pong` (with `rtt_ms`), `data_put`, and `*_failed` lines with the error. |
+
+Every JSON line carries `wall` (local time with offset), `elapsed_ms` (`SystemClock.elapsedRealtime`) and `uptime_ms`
+(`SystemClock.uptimeMillis`); their difference shows CPU suspend time. No raw accelerometer sample is stored. The same
+lines go to logcat with the tag `CotorraSpike` (phone: `CotorraSpikePhone`).
+
+The main session pulls them with
+`"$ADB_WIN" -s <watch> exec-out run-as io.github.alien2003.cotorra.spike cat files/spike/<file>` for each file above
+into `.data/spike/` (with the owner's permission, CLAUDE.md hard rule 5), then uninstalls both spike apps. The phone
+spike keeps only counters in its shared preferences (`spike_phone.xml`); nothing needs to be pulled from the phone.
 
 ## Owner session (one evening, one night)
 To be given as exact steps when the APKs are ready.
