@@ -89,25 +89,24 @@ object SyntheticNights {
         i: Int,
         deadlineMs: Long,
         r: Random,
-    ) =
-        PriorNight(
-            logId = "prior-$i",
-            deadlineMs = deadlineMs,
-            accelName = "accel",
-            accelVendor = "synthetic",
-            own =
-                OwnCalibration(
-                    c = -2.7 + r.nextGaussian() * 0.2,
-                    s = 0.3 + r.nextDouble() * 0.3,
-                    hrMed = 58.0 + r.nextGaussian(),
-                    hrLow = 54.0 + r.nextGaussian(),
-                    nMov = 250,
-                    nHr = 250,
-                    nCal = 100,
-                    movValid = true,
-                    hrValid = true,
-                ),
-        )
+    ) = PriorNight(
+        logId = "prior-$i",
+        deadlineMs = deadlineMs,
+        accelName = "accel",
+        accelVendor = "synthetic",
+        own =
+            OwnCalibration(
+                c = -2.7 + r.nextGaussian() * 0.2,
+                s = 0.3 + r.nextDouble() * 0.3,
+                hrMed = 58.0 + r.nextGaussian(),
+                hrLow = 54.0 + r.nextGaussian(),
+                nMov = 250,
+                nHr = 250,
+                nCal = 100,
+                movValid = true,
+                hrValid = true,
+            ),
+    )
 
     /** The night log a live run of [night] with [decisions] writes (header, events, rows). */
     fun log(
@@ -129,33 +128,32 @@ object SyntheticNights {
     private fun header(
         night: Night,
         decisions: List<EpochDecision>,
-    ) =
-        NightLogHeader(
-            logId = "log-${night.seed}",
-            alarmId = "alarm",
-            occurrenceDate = LocalDate.of(2026, 12, 14),
-            method = night.method,
-            effectiveMethod = night.method,
-            windowMinutes = night.windowMinutes,
-            sensitivity = Sensitivity.NORMAL,
-            plan = "FULL",
-            deadline = DeadlineInfo.of(Instant.ofEpochMilli(night.deadlineMs), ZoneId.of("UTC")),
-            windowStartMs = night.windowStartMs,
-            trackingStartMs = T0_MS,
-            t0Ms = T0_MS,
-            t0ElapsedNs = SyntheticNightSpec.DEFAULT_T0_ELAPSED_NS,
-            app = AppInfo(versionName = "0.1.0", versionCode = 1),
-            algoVersion = ALGO_VERSION,
-            paramsHash = night.params.paramsHash(),
-            params = night.params.toJsonObject(),
-            device = DeviceInfo(model = "synthetic", sdkInt = 36),
-            sensors =
-                SensorsInfo(
-                    accel = AccelSensorInfo("accel", "synthetic", false, 10, 0, 0, 60_000L, true),
-                    hr = HrSensorInfo(source = "SYNTHETIC", hrHoldSeconds = night.params.hrHoldSeconds),
-                    stepDetector = true,
-                    offBody = true,
-                ),
-            priorNights = decisions.firstNotNullOfOrNull { it.calibration }?.priorNightIds ?: emptyList(),
-        )
+    ) = NightLogHeader(
+        logId = "log-${night.seed}",
+        alarmId = "alarm",
+        occurrenceDate = LocalDate.of(2026, 12, 14),
+        method = night.method,
+        effectiveMethod = night.method,
+        windowMinutes = night.windowMinutes,
+        sensitivity = Sensitivity.NORMAL,
+        plan = "FULL",
+        deadline = DeadlineInfo.of(Instant.ofEpochMilli(night.deadlineMs), ZoneId.of("UTC")),
+        windowStartMs = night.windowStartMs,
+        trackingStartMs = T0_MS,
+        t0Ms = T0_MS,
+        t0ElapsedNs = SyntheticNightSpec.DEFAULT_T0_ELAPSED_NS,
+        app = AppInfo(versionName = "0.1.0", versionCode = 1),
+        algoVersion = ALGO_VERSION,
+        paramsHash = night.params.paramsHash(),
+        params = night.params.toJsonObject(),
+        device = DeviceInfo(model = "synthetic", sdkInt = 36),
+        sensors =
+            SensorsInfo(
+                accel = AccelSensorInfo("accel", "synthetic", false, 10, 0, 0, 60_000L, true),
+                hr = HrSensorInfo(source = "SYNTHETIC", hrHoldSeconds = night.params.hrHoldSeconds),
+                stepDetector = true,
+                offBody = true,
+            ),
+        priorNights = decisions.firstNotNullOfOrNull { it.calibration }?.priorNightIds ?: emptyList(),
+    )
 }

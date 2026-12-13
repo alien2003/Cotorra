@@ -86,7 +86,10 @@ class WalchReport(
             }
         }
         lines += if (table.size == 0) listOf("None.") else table.markdown()
-        val zero = analysis.runs.indices.filter { analysis.heldOutCounts[it].evaluated == 0 }.map { analysis.runs[it].id }
+        val zero =
+            analysis.runs.indices
+                .filter { analysis.heldOutCounts[it].evaluated == 0 }
+                .map { analysis.runs[it].id }
         lines += ""
         lines += "Subjects with 0 evaluated primary alarms: ${listText(zero)}."
         lines += ""

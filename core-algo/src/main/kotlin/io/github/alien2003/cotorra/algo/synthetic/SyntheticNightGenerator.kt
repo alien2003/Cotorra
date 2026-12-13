@@ -292,13 +292,22 @@ private class NightRenderer(
             heartNoise = AR_PHI * heartNoise + heart.nextGaussian() * spec.hrNoiseSd
             val bpm = (spec.hrBaselineBpm + stage.heartRateOffset + heartNoise) * factor
             when {
-                offBody -> others += OtherEvent(t, OtherKind.HEART_RATE_NO_CONTACT, 0.0)
-                !spec.hrOnChange -> others += OtherEvent(t, OtherKind.HEART_RATE, bpm)
+                offBody -> {
+                    others += OtherEvent(t, OtherKind.HEART_RATE_NO_CONTACT, 0.0)
+                }
+
+                !spec.hrOnChange -> {
+                    others += OtherEvent(t, OtherKind.HEART_RATE, bpm)
+                }
+
                 Math.round(bpm).toInt() != lastEmittedBpm -> {
                     lastEmittedBpm = Math.round(bpm).toInt()
                     others += OtherEvent(t, OtherKind.HEART_RATE, lastEmittedBpm.toDouble())
                 }
-                else -> Unit
+
+                else -> {
+                    Unit
+                }
             }
             t += intervalNs
         }

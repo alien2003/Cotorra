@@ -78,7 +78,12 @@ class ScheduleInvariantsTest {
             val occurrence = candidateOf(scenario) ?: continue
             assertWallClock(occurrence, scenario.alarm, scenario.zone, "gap seed $seed")
             val requested = LocalDateTime.of(occurrence.date, LocalTime.of(scenario.alarm.hour, scenario.alarm.minute))
-            if (scenario.zone.rules.getValidOffsets(requested).isEmpty()) gaps++
+            if (scenario.zone.rules
+                    .getValidOffsets(requested)
+                    .isEmpty()
+            ) {
+                gaps++
+            }
         }
         assertTrue(gaps > 0, "the generator must produce gap cases")
     }
@@ -103,7 +108,13 @@ class ScheduleInvariantsTest {
     ): Boolean {
         val occurrence = candidateOf(scenario)
         val requested = occurrence?.let { LocalDateTime.of(it.date, LocalTime.of(scenario.alarm.hour, scenario.alarm.minute)) }
-        val instants = requested?.let { local -> scenario.zone.rules.getValidOffsets(local).map { local.toInstant(it) } }.orEmpty()
+        val instants =
+            requested
+                ?.let { local ->
+                    scenario.zone.rules
+                        .getValidOffsets(local)
+                        .map { local.toInstant(it) }
+                }.orEmpty()
         if (occurrence != null && instants.size == 2) {
             val earlier = instants.min()
             val later = instants.max()
@@ -188,6 +199,7 @@ class ScheduleInvariantsTest {
             val window = Duration.ofMinutes(alarm.windowMinutes.toLong())
             val fullAt = occurrence.deadline.minus(window).minus(Duration.ofMinutes(45))
             val shortAt = occurrence.deadline.minus(window).minus(Duration.ofMinutes(10))
+
             fun planAt(plannedAt: Instant) = Schedule.candidate(alarm, scenario.state, scenario.zone, plannedAt)?.plan
             val smart = alarm.method != WakeMethod.EXACT
             assertEquals(if (smart) TrackingPlan.FULL else TrackingPlan.NONE, planAt(fullAt), "seed $seed")

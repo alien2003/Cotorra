@@ -222,13 +222,25 @@ private const val UNTRACKED_PREFIX = "UNTRACKED:"
 
 private fun parseActionCode(code: String): DetectorAction =
     when {
-        code == DetectorAction.StartGentle.code -> DetectorAction.StartGentle
-        code.startsWith(PULSE_PREFIX) -> code.removePrefix(PULSE_PREFIX).toIntOrNull()?.let { DetectorAction.Pulse(it) }
-        code.startsWith(RING_PREFIX) ->
+        code == DetectorAction.StartGentle.code -> {
+            DetectorAction.StartGentle
+        }
+
+        code.startsWith(PULSE_PREFIX) -> {
+            code.removePrefix(PULSE_PREFIX).toIntOrNull()?.let { DetectorAction.Pulse(it) }
+        }
+
+        code.startsWith(RING_PREFIX) -> {
             RingReason.entries.firstOrNull { it.name == code.removePrefix(RING_PREFIX) }?.let { DetectorAction.Ring(it) }
-        code.startsWith(UNTRACKED_PREFIX) ->
+        }
+
+        code.startsWith(UNTRACKED_PREFIX) -> {
             UntrackedReason.entries.firstOrNull { it.name == code.removePrefix(UNTRACKED_PREFIX) }?.let { DetectorAction.Untracked(it) }
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     } ?: DetectorAction.None
 
 /**

@@ -272,7 +272,10 @@ class SecondaryReport(
             p1Change = p1Change.max(without.p1.value - full.p1.value, analysis.runs[s].id)
             p2Change = p2Change.max(without.p2.value - full.p2.value, analysis.runs[s].id)
         }
-        val zero = analysis.runs.indices.filter { counts[it].evaluated == 0 }.map { analysis.runs[it].id }
+        val zero =
+            analysis.runs.indices
+                .filter { counts[it].evaluated == 0 }
+                .map { analysis.runs[it].id }
         val text =
             listOf(
                 "Mean per-subject P1 over ${p1s.size} subjects with a scored trigger: ${Fmt.pct(p1s.average())}.",

@@ -136,6 +136,7 @@ class ScheduleResultInvariantsTest {
                 when (random.nextInt(3)) {
                     // Smart ring or a snooze end inside the window, or nothing (the deadline ring).
                     0, 1 -> deadline.minus(window).plusMillis(random.nextLong(0, window.toMillis()))
+
                     else -> deadline
                 }
             val (rings, unansweredAt) = simulateUnattended(firstRing, deadline, settings)
@@ -159,7 +160,9 @@ class ScheduleResultInvariantsTest {
             val end = Rings.ringTimeoutAt(start, settings)
             rings += start to end
             when (val result = Rings.onRingTimeout(start, end, deadline, autoSnoozes, settings)) {
-                RingTimeoutResult.Unanswered -> return rings to end
+                RingTimeoutResult.Unanswered -> {
+                    return rings to end
+                }
 
                 is RingTimeoutResult.AutoSnooze -> {
                     // The deadline alarm stays registered: it fires during a snooze that would pass over it.

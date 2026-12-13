@@ -10,8 +10,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffsetTransition
 import java.time.ZonedDateTime
+import java.time.zone.ZoneOffsetTransition
 import java.util.Random
 import java.util.UUID
 
@@ -100,7 +100,11 @@ object ScheduleFixtures {
                 ?.takeIf { Duration.between(it.instant, near).abs() <= Duration.ofDays(3) }
         if (transition == null || random.nextBoolean()) return LocalTime.of(random.nextInt(24), random.nextInt(60))
         val base = if (transition.isGap) transition.dateTimeBefore else transition.dateTimeAfter
-        val spanMinutes = transition.duration.abs().toMinutes().coerceAtLeast(1)
+        val spanMinutes =
+            transition.duration
+                .abs()
+                .toMinutes()
+                .coerceAtLeast(1)
         return base.plusMinutes(random.nextLong(-30, spanMinutes + 30)).toLocalTime()
     }
 

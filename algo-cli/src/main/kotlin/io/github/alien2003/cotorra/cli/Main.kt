@@ -22,13 +22,23 @@ private val USAGE =
 fun main(args: Array<String>) {
     val code =
         when {
-            args.size == 1 && args[0] == "simulate" -> SimulateCommand.run(System.out)
-            args.size == 2 && args[0] == "replay" -> ReplayCommand.run(Path.of(args[1]), System.out)
-            args.size == WALCH_SIM_ARG_COUNT && args[0] == "walch-sim" -> WalchSim.run(Path.of(args[1]), Path.of(args[2]), System.out)
+            args.size == 1 && args[0] == "simulate" -> {
+                SimulateCommand.run(System.out)
+            }
+
+            args.size == 2 && args[0] == "replay" -> {
+                ReplayCommand.run(Path.of(args[1]), System.out)
+            }
+
+            args.size == WALCH_SIM_ARG_COUNT && args[0] == "walch-sim" -> {
+                WalchSim.run(Path.of(args[1]), Path.of(args[2]), System.out)
+            }
+
             args.isEmpty() || args[0] in setOf("-h", "--help") -> {
                 println(USAGE)
                 0
             }
+
             else -> {
                 System.err.println(USAGE)
                 USAGE_ERROR

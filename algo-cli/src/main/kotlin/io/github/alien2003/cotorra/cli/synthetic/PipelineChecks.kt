@@ -201,7 +201,11 @@ object PipelineChecks {
     /** The unclamped threshold `exp(c + kMove * s) - eps` lies outside `[0.10, 3.0]` m/s^2. */
     private fun clamped(features: List<EpochFeatures>): Boolean {
         val params = DetectorChecks.PARAMS
-        val reference = DetectorChecks.detect(features).detector.calibration?.movement
+        val reference =
+            DetectorChecks
+                .detect(features)
+                .detector.calibration
+                ?.movement
         val raw = reference?.let { StrictMath.exp(it.c + params.kMove * it.s) - params.eps }
         return raw != null && (raw < params.thresholdMin || raw > params.thresholdMax)
     }

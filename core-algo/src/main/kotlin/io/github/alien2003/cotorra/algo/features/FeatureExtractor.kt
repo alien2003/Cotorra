@@ -348,14 +348,20 @@ public class FeatureExtractor(
         }
         val result =
             when {
-                e.heartRateCount > 0 ->
+                e.heartRateCount > 0 -> {
                     EpochHeartRate(NightLogPrecision.round(e.heartRateSum / e.heartRateCount, NightLogPrecision.HEART_RATE_DECIMALS), null)
-                holdAt != NO_TIME && end - holdAt <= holdNs ->
+                }
+
+                holdAt != NO_TIME && end - holdAt <= holdNs -> {
                     EpochHeartRate(
                         NightLogPrecision.round(holdBpm, NightLogPrecision.HEART_RATE_DECIMALS),
                         ((end - holdAt) / NS_PER_SECOND).toInt(),
                     )
-                else -> EpochHeartRate(null, null)
+                }
+
+                else -> {
+                    EpochHeartRate(null, null)
+                }
             }
         if (holdAt != NO_TIME && end - holdAt > holdNs) holdAt = NO_TIME
         return result
@@ -381,12 +387,16 @@ public class FeatureExtractor(
                 if (e.lastOffBodyAt != NO_TIME) offBodyNow = !e.lastOnBody
                 off
             }
+
             config.heartRate -> {
                 val noContact = noContactNow && !e.contactSeen
                 if (e.lastAccuracyAt != NO_TIME) noContactNow = e.lastAccuracy == HeartRateAccuracy.NO_CONTACT
                 noContact
             }
-            else -> false
+
+            else -> {
+                false
+            }
         }
 
     private fun maskedBins(k: Int): Int {

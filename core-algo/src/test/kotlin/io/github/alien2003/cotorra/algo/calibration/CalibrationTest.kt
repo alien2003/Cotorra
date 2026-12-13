@@ -33,14 +33,13 @@ class CalibrationTest {
         daysBefore: Int = i + 1,
         nCal: Int = 250,
         accelName: String = "accel",
-    ) =
-        PriorNight(
-            logId = "prior-$i",
-            deadlineMs = tonight.deadlineMs - daysBefore * day,
-            accelName = accelName,
-            accelVendor = "synthetic",
-            own = own(c = c, s = s, hrMed = 60.0, hrLow = 50.0, nCal = nCal),
-        )
+    ) = PriorNight(
+        logId = "prior-$i",
+        deadlineMs = tonight.deadlineMs - daysBefore * day,
+        accelName = accelName,
+        accelVendor = "synthetic",
+        own = own(c = c, s = s, hrMed = 60.0, hrLow = 50.0, nCal = nCal),
+    )
 
     @Test
     fun `own segment matches hand-computed values`() {

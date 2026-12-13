@@ -83,7 +83,11 @@ object WalchSim {
     ): Table {
         val table = Table(ALARM_COLUMNS)
         for (run in runs) {
-            val excluded = run.excludedAlarms.filter { it.windowMinutes == windowMinutes }.map { it.j }.toSet()
+            val excluded =
+                run.excludedAlarms
+                    .filter { it.windowMinutes == windowMinutes }
+                    .map { it.j }
+                    .toSet()
             for ((index, set) in ParamGrid.SIMULATED.withIndex()) {
                 for (alarm in run.alarms(windowMinutes, method, index)) table.row(alarmRow(alarm, set))
                 for (slot in run.slots.filter { it.j in excluded }) table.row(excludedRow(run.id, slot, set))

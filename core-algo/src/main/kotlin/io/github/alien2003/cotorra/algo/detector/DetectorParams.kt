@@ -406,27 +406,32 @@ public data class DetectorParams(
             hrHoldSeconds: Int = HR_HOLD_ON_CHANGE_SECONDS,
         ): DetectorParams =
             when (sensitivity) {
-                Sensitivity.LOW ->
+                Sensitivity.LOW -> {
                     DetectorParams(
                         kMove = LOW_K_MOVE,
                         nLight = LOW_N_LIGHT,
                         hrFactor = LOW_HR_FACTOR,
                         hrHoldSeconds = hrHoldSeconds,
                     )
-                Sensitivity.NORMAL ->
+                }
+
+                Sensitivity.NORMAL -> {
                     DetectorParams(
                         kMove = NORMAL_K_MOVE,
                         nLight = NORMAL_N_LIGHT,
                         hrFactor = NORMAL_HR_FACTOR,
                         hrHoldSeconds = hrHoldSeconds,
                     )
-                Sensitivity.HIGH ->
+                }
+
+                Sensitivity.HIGH -> {
                     DetectorParams(
                         kMove = HIGH_K_MOVE,
                         nLight = HIGH_N_LIGHT,
                         hrFactor = HIGH_HR_FACTOR,
                         hrHoldSeconds = hrHoldSeconds,
                     )
+                }
             }
 
         /** Parameters read back from a night-log header's `params`. */

@@ -103,9 +103,13 @@ internal class AlarmPlanner(
     ): Boolean {
         val active = state.active?.takeIf { it.date == occurrence.date } ?: return false
         return when (active.phase) {
-            OccurrencePhase.TRACKING -> false
+            OccurrencePhase.TRACKING -> {
+                false
+            }
 
-            OccurrencePhase.RINGING -> !processStarted
+            OccurrencePhase.RINGING -> {
+                !processStarted
+            }
 
             OccurrencePhase.SNOOZED -> {
                 val until = active.snoozeUntil
@@ -124,9 +128,10 @@ internal class AlarmPlanner(
     }
 
     /**
-     * An enabled once-alarm (only those reach the planner) without candidate and without overdue occurrence (section 3.2): its pinned date is already
-     * handled (disable it), has no occurrence at all (disable it, "could not be scheduled"), or its deadline is at or
-     * before `armedSince` and not after now, e.g. after a zone change or an edit to an earlier time on the pinned day
+     * An enabled once-alarm (only those reach the planner) without candidate and without overdue occurrence
+     * (section 3.2): its pinned date is already handled (disable it), has no occurrence at all (disable it, "could not
+     * be scheduled"), or its deadline is at or before `armedSince` and not after now, e.g. after a zone change or an
+     * edit to an earlier time on the pinned day
      * (missed notice, then disable). `null` when none of these holds (the deadline is still ahead of a clock that is
      * behind `armedSince`; the clock check of section 2.4 resolves it).
      */
@@ -145,14 +150,18 @@ internal class AlarmPlanner(
                 AlarmOutcome.empty(alarm, state, issues, disableOnce = true)
             }
 
-            last != null && !pinned.date.isAfter(last) -> AlarmOutcome.empty(alarm, state, issues, disableOnce = true)
+            last != null && !pinned.date.isAfter(last) -> {
+                AlarmOutcome.empty(alarm, state, issues, disableOnce = true)
+            }
 
             !pinned.deadline.isAfter(now) -> {
                 val missed = Schedule.occurrence(alarm, pinned.date, pinned.deadline, now)
                 AlarmOutcome.empty(alarm, state.handled(pinned.date), issues, disableOnce = true, missed = missed)
             }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }
 

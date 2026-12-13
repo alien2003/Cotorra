@@ -111,8 +111,7 @@ object SelectionFixtures {
         )
 
     /** No scored trigger at all: every P2 is 0, so the strictest set (3.5,5,off) is chosen, at the stricter end. */
-    fun noTriggers(): SelectionCase =
-        SelectionCase("no trigger at all", table(), set(K3_5, N5, null), SelectionBranch.NO_TRIGGERS, true)
+    fun noTriggers(): SelectionCase = SelectionCase("no trigger at all", table(), set(K3_5, N5, null), SelectionBranch.NO_TRIGGERS, true)
 
     /** LOW / HIGH derivations `normal -> (low, high)` computed by hand (protocol section 9). */
     val LEVELS: List<Triple<ParamSet, ParamSet, ParamSet>>

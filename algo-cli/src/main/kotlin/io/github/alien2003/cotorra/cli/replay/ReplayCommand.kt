@@ -60,11 +60,15 @@ object ReplayCommand {
         }
         val read = NightLogReader.read(Files.readString(path, StandardCharsets.UTF_8))
         return when (read) {
-            is NightLogReadResult.Read -> report(replay(read.log), read.skippedLines.size, out)
+            is NightLogReadResult.Read -> {
+                report(replay(read.log), read.skippedLines.size, out)
+            }
+
             is NightLogReadResult.NewerVersion -> {
                 out.println("replay: schema version ${read.schemaVersion} is newer than this algo-cli")
                 EXIT_UNREADABLE
             }
+
             is NightLogReadResult.Unreadable -> {
                 out.println("replay: unreadable night log: ${read.reason}")
                 EXIT_UNREADABLE

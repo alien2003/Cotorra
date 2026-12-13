@@ -151,8 +151,7 @@ public class Detector(
         }
 
     /** A user action ([reason]: `DISMISS`, `USER_AWAKE`, `SKIP`, `DISABLE`, `DELETE`) ends the occurrence; `null` if done. */
-    public fun onUserAction(reason: String): StateTransition? =
-        if (state == DetectorState.DONE) null else move(DetectorState.DONE, reason)
+    public fun onUserAction(reason: String): StateTransition? = if (state == DetectorState.DONE) null else move(DetectorState.DONE, reason)
 
     private fun calibrationEpoch(
         features: EpochFeatures,
@@ -273,15 +272,25 @@ public class Detector(
         transitions: MutableList<StateTransition>,
     ): DetectorAction =
         when (config.method) {
-            WakeMethod.LIGHT_SLEEP -> if (light != null) ring(light, transitions) else DetectorAction.None
-            WakeMethod.BOTH ->
+            WakeMethod.LIGHT_SLEEP -> {
+                if (light != null) ring(light, transitions) else DetectorAction.None
+            }
+
+            WakeMethod.BOTH -> {
                 when {
                     response -> ring(RingReason.GENTLE_RESPONSE, transitions)
                     light != null -> ring(light, transitions)
                     else -> gentleAction(k, deep)
                 }
-            WakeMethod.GENTLE -> gentleAction(k, deep)
-            WakeMethod.EXACT -> DetectorAction.None
+            }
+
+            WakeMethod.GENTLE -> {
+                gentleAction(k, deep)
+            }
+
+            WakeMethod.EXACT -> {
+                DetectorAction.None
+            }
         }
 
     private fun untrackedCheck(): UntrackedReason? {
@@ -352,8 +361,14 @@ public class Detector(
                 setPlan(GentlePlan(startMs, deadlineMs, deep, checkEpoch))
                 DetectorAction.StartGentle
             }
-            pulseDue -> DetectorAction.Pulse(params.pulseLevel(pulseIndex))
-            else -> DetectorAction.None
+
+            pulseDue -> {
+                DetectorAction.Pulse(params.pulseLevel(pulseIndex))
+            }
+
+            else -> {
+                DetectorAction.None
+            }
         }
     }
 

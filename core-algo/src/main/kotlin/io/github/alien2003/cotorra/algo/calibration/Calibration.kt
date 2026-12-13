@@ -43,8 +43,12 @@ public data class PriorNight(
                 PriorNight(
                     logId = log.header.logId,
                     deadlineMs = log.header.deadline.ms,
-                    accelName = log.header.sensors.accel?.name,
-                    accelVendor = log.header.sensors.accel?.vendor,
+                    accelName =
+                        log.header.sensors.accel
+                            ?.name,
+                    accelVendor =
+                        log.header.sensors.accel
+                            ?.vendor,
                     own = calibrated.own,
                 )
             }
@@ -292,17 +296,29 @@ public object Calibration {
     ): Triple<Double, Double, CalibrationFlag>? {
         val w = params.ownWeight
         return when {
-            own != null && prior != null && own.first > prior.first + params.ownActiveSpreads * prior.second ->
+            own != null && prior != null && own.first > prior.first + params.ownActiveSpreads * prior.second -> {
                 Triple(prior.first, prior.second, CalibrationFlag.CALIB_OWN_ACTIVE)
-            own != null && prior != null ->
+            }
+
+            own != null && prior != null -> {
                 Triple(
                     w * own.first + (1 - w) * prior.first,
                     w * own.second + (1 - w) * prior.second,
                     CalibrationFlag.CALIB_COMBINED,
                 )
-            own != null -> Triple(own.first, own.second, CalibrationFlag.CALIB_OWN)
-            prior != null -> Triple(prior.first, prior.second, CalibrationFlag.CALIB_PRIORS_ONLY)
-            else -> null
+            }
+
+            own != null -> {
+                Triple(own.first, own.second, CalibrationFlag.CALIB_OWN)
+            }
+
+            prior != null -> {
+                Triple(prior.first, prior.second, CalibrationFlag.CALIB_PRIORS_ONLY)
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -319,16 +335,26 @@ public object Calibration {
         val ownValues: Pair<Double, Double>? = if (own.hrValid && medOwn != null && lowOwn != null) medOwn to lowOwn else null
         val w = params.ownWeight
         return when {
-            ownValues != null && usable ->
+            ownValues != null && usable -> {
                 HeartRateCombination(
                     w * ownValues.first + (1 - w) * medPrior,
                     w * ownValues.second + (1 - w) * lowPrior,
                     CalibrationFlag.CALIB_COMBINED,
                     true,
                 )
-            ownValues != null -> HeartRateCombination(ownValues.first, ownValues.second, CalibrationFlag.CALIB_OWN, false)
-            usable -> HeartRateCombination(medPrior, lowPrior, CalibrationFlag.CALIB_PRIORS_ONLY, true)
-            else -> HeartRateCombination(null, null, CalibrationFlag.HR_NO_CALIBRATION, false)
+            }
+
+            ownValues != null -> {
+                HeartRateCombination(ownValues.first, ownValues.second, CalibrationFlag.CALIB_OWN, false)
+            }
+
+            usable -> {
+                HeartRateCombination(medPrior, lowPrior, CalibrationFlag.CALIB_PRIORS_ONLY, true)
+            }
+
+            else -> {
+                HeartRateCombination(null, null, CalibrationFlag.HR_NO_CALIBRATION, false)
+            }
         }
     }
 

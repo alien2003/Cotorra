@@ -28,7 +28,9 @@ class RingsTest {
             val end = Rings.ringTimeoutAt(start, settings)
             rings += start to end
             when (val result = Rings.onRingTimeout(start, end, deadline, autoSnoozes, settings)) {
-                RingTimeoutResult.Unanswered -> unansweredAt = end
+                RingTimeoutResult.Unanswered -> {
+                    unansweredAt = end
+                }
 
                 is RingTimeoutResult.AutoSnooze -> {
                     start = result.until

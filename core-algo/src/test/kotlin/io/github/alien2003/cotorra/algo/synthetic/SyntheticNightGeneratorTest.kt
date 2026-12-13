@@ -28,15 +28,14 @@ class SyntheticNightGeneratorTest {
     private fun still(
         accelHz: Double = 25.0,
         bursts: List<Int> = emptyList(),
-    ) =
-        SyntheticNightSpec(
-            durationEpochs = epochs,
-            accelHz = accelHz,
-            hypnogram = lightNight,
-            randomMovement = false,
-            bursts = bursts,
-            hrNoiseSd = 0.0,
-        )
+    ) = SyntheticNightSpec(
+        durationEpochs = epochs,
+        accelHz = accelHz,
+        hypnogram = lightNight,
+        randomMovement = false,
+        bursts = bursts,
+        hrNoiseSd = 0.0,
+    )
 
     private fun run(
         spec: SyntheticNightSpec,
