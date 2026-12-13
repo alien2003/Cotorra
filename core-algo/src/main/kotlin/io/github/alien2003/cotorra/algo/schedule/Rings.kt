@@ -34,8 +34,9 @@ public object Rings {
     ): Instant = now.plus(Duration.ofMinutes(settings.snoozeMinutes.toLong()))
 
     /**
-     * The active occurrence after a manual snooze at [now]: `SNOOZED` until [manualSnoozeUntil]; the auto-snooze counter
-     * restarts because the auto-snoozes are counted "in a row" **[decision]**.
+     * The active occurrence after a manual snooze at [now]: `SNOOZED` until [manualSnoozeUntil], marked as a manual
+     * snooze (its end replaces the deadline alarm, section 5); the auto-snooze counter restarts because the auto-snoozes
+     * are counted "in a row" **[decision]**.
      */
     public fun afterManualSnooze(
         active: ActiveOccurrence,
@@ -46,6 +47,40 @@ public object Rings {
             phase = OccurrencePhase.SNOOZED,
             snoozeUntil = manualSnoozeUntil(now, settings).toEpochMilli(),
             autoSnoozes = 0,
+            ringStartedAt = null,
+            manualSnooze = true,
+        )
+
+    /**
+     * The active occurrence after an auto-snooze [result] (section 5): `SNOOZED` until [RingTimeoutResult.AutoSnooze.until]
+     * with its counter; not a manual snooze, so the deadline alarm stays registered.
+     */
+    public fun afterAutoSnooze(
+        active: ActiveOccurrence,
+        result: RingTimeoutResult.AutoSnooze,
+    ): ActiveOccurrence =
+        active.copy(
+            phase = OccurrencePhase.SNOOZED,
+            snoozeUntil = result.until.toEpochMilli(),
+            autoSnoozes = result.autoSnoozes,
+            ringStartedAt = null,
+            manualSnooze = false,
+        )
+
+    /**
+     * The active occurrence after a ring of [date] started at [now] through a ring entry point: `RINGING` with
+     * `ringStartedAt = now`. The auto-snooze counter is kept when [active] is the same occurrence.
+     */
+    public fun afterRingStart(
+        active: ActiveOccurrence?,
+        date: LocalDate,
+        now: Instant,
+    ): ActiveOccurrence =
+        ActiveOccurrence(
+            date = date,
+            phase = OccurrencePhase.RINGING,
+            autoSnoozes = active?.takeIf { it.date == date }?.autoSnoozes ?: 0,
+            ringStartedAt = now.toEpochMilli(),
         )
 
     /**
@@ -90,16 +125,22 @@ public object Rings {
 
     /**
      * The single check of every ring entry point (deadline, snooze end, smart decision, late ring), made under one lock
-     * on the occurrence state: the occurrence of [date] is not handled and not already `RINGING`. A deadline alarm that
-     * fires while the occurrence rings is therefore a no-op.
+     * on the occurrence state at [now]: the occurrence of [date] is not handled and not already ringing. A deadline
+     * alarm that fires while the occurrence rings is therefore a no-op. A persisted `RINGING` counts as ringing only
+     * while it is live: `ringStartedAt` is set and `now < ringStartedAt + ringTimeoutMinutes` ([ringTimeoutAt]). A
+     * `RINGING` without `ringStartedAt` (e.g. cleared by [Schedule.next] after a process start) or past its timeout is a
+     * ring whose service died, and the deadline still rings (section 5).
      */
     public fun canStartRing(
         state: OccurrenceState,
         date: LocalDate,
+        now: Instant,
+        settings: Settings,
     ): Boolean {
         val last = state.lastHandledDate
         val handled = last != null && !date.isAfter(last)
-        val ringing = state.active?.let { it.date == date && it.phase == OccurrencePhase.RINGING } == true
+        val ring = state.active?.takeIf { it.date == date && it.phase == OccurrencePhase.RINGING }
+        val ringing = ring?.ringStartedAt?.let { now.isBefore(ringTimeoutAt(Instant.ofEpochMilli(it), settings)) } == true
         return !handled && !ringing
     }
 

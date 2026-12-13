@@ -120,7 +120,7 @@ object DetectorChecks {
                 "A constant on-change HR (one event) keeps H_k valid for the 300-s hold only.",
                 "HR calibration over 45 min is checked with an on-change HR emitting on whole-bpm changes (noise sd $ON_CHANGE_NOISE_SD).",
             )
-        return CheckResult(1, "still night", failures, info)
+        return CheckResult(number = 1, "still night", failures, info)
     }
 
     /** Check 2: `nLight` posture changes within 5 min ring at the end of the `nLight`-th burst epoch. */
@@ -139,7 +139,7 @@ object DetectorChecks {
             val ok = ring != null && ring.action == DetectorAction.Ring(RingReason.LIGHT_MOVEMENT) && ring.epochEndMs == expectedEnd
             if (!ok) failures += "seed $seed: bursts $bursts, rings ${rings.map { it.index }}"
         }
-        return CheckResult(2, "injected bursts", failures)
+        return CheckResult(number = 2, "injected bursts", failures)
     }
 
     /** Check 3: heart rate +25 % with `hrFactor` 1.15 rings `LIGHT_HEART_RATE` within 6 epochs. */
@@ -153,7 +153,7 @@ object DetectorChecks {
             val ok = inTime && ring?.action == DetectorAction.Ring(RingReason.LIGHT_HEART_RATE)
             if (!ok) failures += "seed $seed: step at $step, ring ${ring?.index} ${ring?.action?.code}"
         }
-        return CheckResult(3, "heart-rate step", failures)
+        return CheckResult(number = 3, "heart-rate step", failures)
     }
 
     /** Check 6: 12 min without accelerometer in the window, and a calibration gap leaving less than 10 min. */
@@ -171,7 +171,7 @@ object DetectorChecks {
             if (!noCalibration) failures += "seed $seed: calibration gap not NO_CALIBRATION"
         }
         val info = listOf("Calibration gap: epochs 0..219 of the 45-min calibration missing, 8 min 20 s (< 10 min) left.")
-        return CheckResult(6, "gaps", failures, info)
+        return CheckResult(number = 6, "gaps", failures, info)
     }
 
     /** Flags that make a window epoch not movement-valid for check 4. */
@@ -205,7 +205,7 @@ object RateChecks {
         }
         failures += rateSwitch()
         val info = RATES.mapIndexed { r, hz -> "noise floor of M_k at $hz Hz: median ${median(floors[r])} m/s^2 (window, no bursts)" }
-        return CheckResult(4, "sample-rate invariance and rate switch", failures, info)
+        return CheckResult(number = 4, "sample-rate invariance and rate switch", failures, info)
     }
 
     private fun disagreements(

@@ -59,6 +59,6 @@ object SimulateCommand {
         }
         val ub1 = SelectionRule.upperBound(ClusterSums.of(SelectionFixtures.UB1_SUBJECTS))
         if (abs(ub1 - SelectionFixtures.UB1_EXPECTED) > UB1_TOLERANCE) failures += "UB1 $ub1, expected ${SelectionFixtures.UB1_EXPECTED}"
-        return CheckResult(10, "selection rule", failures, listOf("${SelectionFixtures.CASES.size} hand-made tables"))
+        return CheckResult(number = 10, "selection rule", failures, listOf("${SelectionFixtures.CASES.size} hand-made tables"))
     }
 }

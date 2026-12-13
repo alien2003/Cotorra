@@ -82,7 +82,10 @@ public enum class ScheduleIssueKind {
     /** The 16-date search found nothing; the search was extended and found a candidate. */
     SEARCH_OVERRUN,
 
-    /** Even the extended search found nothing: "Alarm 07:00 could not be scheduled". */
+    /**
+     * Even the extended search found nothing, or planning the alarm failed (e.g. a corrupt runtime state): "Alarm 07:00
+     * could not be scheduled".
+     */
     UNSCHEDULABLE,
 }
 
@@ -102,12 +105,26 @@ public data class ScheduleIssue(
 )
 
 /**
+ * The pending ring at the end of a snooze of an active (`SNOOZED`) occurrence (ADR 0005, section 5). Reboot and
+ * force-stop clear every system alarm, so the snooze end is part of the result like the deadline.
+ *
+ * @property occurrence The snoozed occurrence.
+ * @property at The snooze end (`snoozeUntil`): `setAlarmClock(at)`; when `at <= now` it rings now through the ring
+ *   entry point.
+ */
+public data class SnoozeRing(
+    val occurrence: Occurrence,
+    val at: Instant,
+)
+
+/**
  * Result of [Schedule.next]: everything the platform has to register or do now. All lists of occurrences are sorted
  * by [Occurrence.ORDER].
  *
  * @property now The instant the result was computed for.
  * @property upcoming Candidates with `deadline > now`, one per alarm at most. Each needs `setAlarmClock(deadline)`;
- *   tracked ones an exact alarm at [Occurrence.trackingAlarmAt]; gentle ones one at [Occurrence.gentleAlarmAt].
+ *   tracked ones an exact alarm at [Occurrence.trackingAlarmAt]; gentle ones one at [Occurrence.gentleAlarmAt]. An
+ *   occurrence under a manual snooze is not here: its snooze end replaces the deadline alarm ([snoozeRings]).
  * @property deadlineGroups [upcoming] grouped by equal deadline instants (one deadline alarm per group).
  * @property lateRings Overdue occurrences at most 60 min late: ring now (`LATE_RING`, method `EXACT`). Not handled
  *   in [states] yet; they are handled by the ring's dismiss or `UNANSWERED`.
@@ -116,13 +133,18 @@ public data class ScheduleIssue(
  * @property silentlyMissed Older overdue dates of an alarm that also has a late ring or a missed notice: handled in
  *   [states] with outcome `MISSED`, no separate notice (at most one ring or notice per alarm and recomputation).
  * @property activeRings Occurrences with `deadline <= now` that are already `RINGING` or `SNOOZED`: nothing new to
- *   ring; their own snooze / timeout continues.
+ *   ring; their own snooze / timeout continues. After a process start (boot, app start, package replaced) a `RINGING`
+ *   occurrence is not here: its ringing service died with the process, so it is overdue again (late ring or missed). A
+ *   `SNOOZED` one whose snooze end is more than 60 min past is overdue too.
+ * @property snoozeRings The snooze end of every `SNOOZED` occurrence that is still active: register it again (a
+ *   reboot or force-stop cleared it); ring now when it is not after [now].
  * @property trackingChanges Changes to active tracked occurrences.
  * @property states Runtime state of every scheduled alarm after this recomputation (overdue dates handled). The
  *   platform persists it.
  * @property clearSkipDates Ids of alarms whose `skipDate` lies in the past and is cleared (section 4).
- * @property disableOnceAlarms Ids of once-alarms whose occurrence was handled here (missed): set `enabled = false`,
- *   `onceDate = null` (section 3.2).
+ * @property disableOnceAlarms Ids of once-alarms whose occurrence was handled here (missed), or that are still enabled
+ *   although their pinned date can no longer ring (already handled, or without any occurrence): set
+ *   `enabled = false`, `onceDate = null` (section 3.2).
  * @property issues Scheduling problems to log and show.
  */
 public data class ScheduleResult(
@@ -133,6 +155,7 @@ public data class ScheduleResult(
     val missed: List<Occurrence>,
     val silentlyMissed: List<Occurrence>,
     val activeRings: List<Occurrence>,
+    val snoozeRings: List<SnoozeRing>,
     val trackingChanges: List<TrackingChange>,
     val states: Map<String, OccurrenceState>,
     val clearSkipDates: List<String>,

@@ -151,7 +151,8 @@ class ScheduleNextTest {
         val daily = alarm("d", 7, 0)
         val armed = at("2026-12-13T22:00", MADRID)
         val ringing = state(armed).copy(active = ActiveOccurrence(date("2026-12-14"), OccurrencePhase.RINGING))
-        val result = next(daily, ringing, at("2026-12-14T07:05", MADRID), MADRID)
+        // Same process (no process start since the ring began): the ring is live.
+        val result = next(daily, ringing, at("2026-12-14T07:05", MADRID), MADRID, RecomputeReason.TIME_SET)
         assertEquals(date("2026-12-14"), result.activeRings.single().date)
         assertTrue(result.lateRings.isEmpty() && result.missed.isEmpty() && result.upcoming.isEmpty())
     }

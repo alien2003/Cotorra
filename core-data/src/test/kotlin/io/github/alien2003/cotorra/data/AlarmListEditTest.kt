@@ -176,6 +176,20 @@ class AlarmListEditTest {
     }
 
     @Test
+    fun `a time edit of an enabled once-alarm must re-pin its date`() {
+        val list = AlarmList(alarms = listOf(alarm(emptyList(), date)))
+        assertThrows<IllegalArgumentException> { list.editAlarm("a", t0, DeviceRole.WATCH) { it.copy(hour = 6) } }
+        val explicit = list.editAlarm("a", t0, DeviceRole.WATCH, pinnedOnceDate = date) { it.copy(hour = 6) }
+        assertEquals(date, explicit.alarm("a")?.onceDate)
+        assertEquals(6, explicit.alarm("a")?.hour)
+        val moved = list.editAlarm("a", t0, DeviceRole.WATCH) { it.copy(hour = 6, onceDate = date.plusDays(1)) }
+        assertEquals(date.plusDays(1), moved.alarm("a")?.onceDate)
+        // Edits that do not change the time keep the date; a disabled once-alarm needs no pin.
+        assertEquals(date, list.editAlarm("a", t0, DeviceRole.WATCH) { it.copy(sound = !it.sound) }.alarm("a")?.onceDate)
+        assertNull(list.editAlarm("a", t0, DeviceRole.WATCH) { it.copy(hour = 6, enabled = false) }.alarm("a")?.onceDate)
+    }
+
+    @Test
     fun `edits keep id and createdAt and reject invalid values`() {
         val list = AlarmList(alarms = listOf(alarm()))
         val edited = list.editAlarm("a", t0 + 5, DeviceRole.PHONE) { it.copy(id = "b", createdAt = 1, hour = 9) }

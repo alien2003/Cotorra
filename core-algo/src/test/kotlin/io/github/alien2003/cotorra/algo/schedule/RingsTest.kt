@@ -73,22 +73,43 @@ class RingsTest {
         val settings = Settings(snoozeMinutes = 10)
         val active = ActiveOccurrence(date, OccurrencePhase.RINGING, null, 2)
         val snoozed = Rings.afterManualSnooze(active, t("07:20"), settings)
-        assertEquals(ActiveOccurrence(date, OccurrencePhase.SNOOZED, t("07:30").toEpochMilli(), 0), snoozed)
+        assertEquals(ActiveOccurrence(date, OccurrencePhase.SNOOZED, t("07:30").toEpochMilli(), 0, manualSnooze = true), snoozed)
+        val auto = Rings.afterAutoSnooze(snoozed, RingTimeoutResult.AutoSnooze(t("07:45"), 1))
+        assertEquals(ActiveOccurrence(date, OccurrencePhase.SNOOZED, t("07:45").toEpochMilli(), 1), auto)
+        val ringing = Rings.afterRingStart(auto, date, t("07:45"))
+        assertEquals(ActiveOccurrence(date, OccurrencePhase.RINGING, null, 1, ringStartedAt = t("07:45").toEpochMilli()), ringing)
     }
 
     @Test
     fun `ring entry check - handled or already ringing occurrences never ring again`() {
+        val settings = Settings(ringTimeoutMinutes = 10)
         val armed = t("00:00").toEpochMilli()
-        assertTrue(Rings.canStartRing(OccurrenceState(armed), date))
-        assertFalse(Rings.canStartRing(OccurrenceState(armed, lastHandledDate = date), date))
-        assertFalse(Rings.canStartRing(OccurrenceState(armed, lastHandledDate = date.plusDays(1)), date))
-        val ringing = OccurrenceState(armed, active = ActiveOccurrence(date, OccurrencePhase.RINGING))
-        // The deadline alarm firing during a smart ring is a no-op.
-        assertFalse(Rings.canStartRing(ringing, date))
+        val now = deadline
+        assertTrue(Rings.canStartRing(OccurrenceState(armed), date, now, settings))
+        assertFalse(Rings.canStartRing(OccurrenceState(armed, lastHandledDate = date), date, now, settings))
+        assertFalse(Rings.canStartRing(OccurrenceState(armed, lastHandledDate = date.plusDays(1)), date, now, settings))
+        val ringing = OccurrenceState(armed, active = Rings.afterRingStart(null, date, t("06:55")))
+        // The deadline alarm firing during a live smart ring is a no-op.
+        assertFalse(Rings.canStartRing(ringing, date, now, settings))
         val snoozed = OccurrenceState(armed, active = ActiveOccurrence(date, OccurrencePhase.SNOOZED, t("07:05").toEpochMilli()))
-        assertTrue(Rings.canStartRing(snoozed, date))
+        assertTrue(Rings.canStartRing(snoozed, date, now, settings))
         val tracking = OccurrenceState(armed, active = ActiveOccurrence(date, OccurrencePhase.TRACKING))
-        assertTrue(Rings.canStartRing(tracking, date))
+        assertTrue(Rings.canStartRing(tracking, date, now, settings))
+    }
+
+    @Test
+    fun `a dead ring never blocks the deadline`() {
+        val settings = Settings(ringTimeoutMinutes = 10)
+        val armed = t("00:00").toEpochMilli()
+        // Smart ring at 06:40, then the watch rebooted or the ringing process died: the state stays RINGING.
+        val stale = OccurrenceState(armed, active = Rings.afterRingStart(null, date, t("06:40")))
+        assertTrue(Rings.canStartRing(stale, date, deadline, settings))
+        // A RINGING without a start instant (old state, or cleared after a process start) is dead too.
+        val unknown = OccurrenceState(armed, active = ActiveOccurrence(date, OccurrencePhase.RINGING))
+        assertTrue(Rings.canStartRing(unknown, date, deadline, settings))
+        // Until the timeout the ring is live.
+        assertFalse(Rings.canStartRing(stale, date, t("06:49"), settings))
+        assertTrue(Rings.canStartRing(stale, date, t("06:50"), settings))
     }
 
     @Test

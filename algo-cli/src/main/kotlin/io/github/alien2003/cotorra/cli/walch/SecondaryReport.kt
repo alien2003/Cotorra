@@ -144,7 +144,10 @@ class SecondaryReport(
     private fun gentle(lines: MutableList<String>) {
         val window = AlarmPlacement.PRIMARY_WINDOW
         val both = analysis.heldOutAlarms(window, WakeMethod.BOTH, { it.morning }).filter { it.evaluated }
-        val bothTriggers = both.filter { it.outcome.status == AlarmStatus.TRIGGER }
+        // GENTLE_RESPONSE rings answer pulses that are never delivered in walch-sim: not smart triggers, reported apart.
+        val bothRings = both.filter { it.outcome.status == AlarmStatus.TRIGGER }
+        val bothTriggers = bothRings.filter { it.outcome.reason != RingReason.GENTLE_RESPONSE.name }
+        val responses = bothRings.size - bothTriggers.size
         val beforeGentle = bothTriggers.count { !reachedGentle(it) }
         val reached = both.filter { reachedGentle(it) }
         val gentleAlarms = analysis.heldOutAlarms(window, WakeMethod.GENTLE, { it.morning }).filter { it.evaluated }
@@ -160,6 +163,7 @@ class SecondaryReport(
         val summary =
             listOf(
                 "BOTH: ${bothTriggers.size} smart triggers over ${both.size} evaluated alarms, $beforeGentle before the gentle start.",
+                "BOTH: $responses GENTLE_RESPONSE rings, not interpretable (no pulses are simulated) and not counted above.",
                 "GENTLE: ${planned.count { it.outcome.deep == true }} of ${planned.size} planned alarms had the deep extension.",
                 "",
             )

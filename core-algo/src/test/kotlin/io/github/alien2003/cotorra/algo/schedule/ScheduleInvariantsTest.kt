@@ -273,7 +273,13 @@ class ScheduleInvariantsTest {
                     .filter { (last == null || it.isAfter(last)) && it != alarm.skipDate }
                     .firstOrNull { Deadlines.deadlineInstant(it, alarm.hour, alarm.minute, scenario.zone, back)?.isAfter(back) == true }
             val actual = result.upcoming.firstOrNull()
-            assertTrue(result.lateRings.isEmpty() && result.missed.isEmpty(), "seed $seed")
+            assertTrue(result.lateRings.isEmpty(), "seed $seed")
+            // Nothing rings late. A generated once-alarm pinned to a date whose deadline lies before the moved-back clock
+            // (not a real pin, the generator also picks arbitrary dates) is reported missed; nothing else is.
+            result.missed.forEach { missed ->
+                assertTrue(alarm.isOnce && !missed.deadline.isAfter(back), "seed $seed")
+                assertTrue(last == null || missed.date.isAfter(last), "seed $seed")
+            }
             actual?.let { assertTrue(last == null || it.date.isAfter(last), "seed $seed") }
             if (alarm.isOnce) {
                 actual?.let { assertFalse(it.date.isBefore(requireNotNull(alarm.onceDate)), "seed $seed") }

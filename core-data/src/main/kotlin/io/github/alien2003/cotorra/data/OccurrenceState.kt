@@ -26,6 +26,12 @@ public enum class OccurrencePhase {
  * @property phase Current phase.
  * @property snoozeUntil Epoch ms of the next ring while [phase] is [OccurrencePhase.SNOOZED], else `null`.
  * @property autoSnoozes Auto-snoozes counted from the first ring at or after the deadline (ADR 0005, section 5).
+ * @property ringStartedAt Epoch ms at which the current ring started while [phase] is [OccurrencePhase.RINGING], else
+ *   `null`. A `RINGING` state without it, or older than the ring timeout, or carried over a process start, is a ring
+ *   whose service died: it no longer blocks a ring entry point (ADR 0005, section 5: if the ringing service dies, the
+ *   deadline still rings).
+ * @property manualSnooze True while [phase] is [OccurrencePhase.SNOOZED] by a user action: the snooze end replaces the
+ *   deadline alarm of the occurrence (ADR 0005, section 5). False for an auto-snooze, which never replaces it.
  */
 @Serializable
 public data class ActiveOccurrence(
@@ -33,6 +39,8 @@ public data class ActiveOccurrence(
     val phase: OccurrencePhase,
     val snoozeUntil: Long? = null,
     val autoSnoozes: Int = 0,
+    val ringStartedAt: Long? = null,
+    val manualSnooze: Boolean = false,
 )
 
 /**

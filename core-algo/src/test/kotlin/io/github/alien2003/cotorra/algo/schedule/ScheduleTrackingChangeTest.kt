@@ -64,7 +64,8 @@ class ScheduleTrackingChangeTest {
     fun `time edit during tracking re-arms and replaces the deadline`() {
         val now = at("2026-12-14T06:10", MADRID)
         val edited = light.copy(minute = 30)
-        val rearmed = tracking.armed(now.toEpochMilli())
+        val rearmed = Schedule.rearm(edited, tracking, now, MADRID)
+        assertEquals(tracking.active, rearmed.active)
         val result = recompute(edited, now, RecomputeReason.EDIT, state = rearmed)
         val change = result.trackingChanges.single()
         assertEquals(TrackingChangeKind.RESCHEDULE, change.kind)

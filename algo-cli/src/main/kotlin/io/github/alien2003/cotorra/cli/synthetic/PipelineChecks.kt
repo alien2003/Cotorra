@@ -58,7 +58,7 @@ object PipelineChecks {
                 "The converter's g -> m/s^2 conversion is tested by the tools/train pytest (test_one_g_is_standard_gravity_in_m_per_s2).",
                 "Threshold clamp hit: $caught of $seeds nights in g, $clampedInMs2 of $seeds nights in m/s^2.",
             )
-        return CheckResult(5, "units", failures, info)
+        return CheckResult(number = 5, "units", failures, info)
     }
 
     /** Check 7: stage at trigger on a toy night with known labels and samples; deadlines on hand-made hypnograms. */
@@ -79,7 +79,7 @@ object PipelineChecks {
         val nextOk = next != null && next.status == AlarmStatus.DEADLINE && next.stageAtDeadline == PsgStage.N2
         if (!nextOk) failures += "toy deadline alarm $next"
         failures += handMadeDeadlines()
-        return CheckResult(7, "alignment", failures)
+        return CheckResult(number = 7, "alignment", failures)
     }
 
     /**
@@ -103,7 +103,7 @@ object PipelineChecks {
             one.filter { (name, bytes) -> !bytes.contentEquals(two[name]) }.keys.forEach { failures += "$it differs" }
             val deadlines = first.runs.sumOf { run -> run.slots.size }
             val info = listOf("${one.size} result files compared; ${first.runs.size} synthetic nights with $deadlines deadlines.")
-            return CheckResult(8, "determinism", failures, info) to first
+            return CheckResult(number = 8, "determinism", failures, info) to first
         } finally {
             deleteRecursively(root)
         }
@@ -119,7 +119,7 @@ object PipelineChecks {
         }
         val rings = randomNightRings(failures)
         val info = listOf("${triggers.size} smart triggers of the full simulation, $rings detector rings of random nights.")
-        return CheckResult(9, "never late", failures, info)
+        return CheckResult(number = 9, "never late", failures, info)
     }
 
     private fun allAlarms(analysis: Analysis): List<Alarm> =

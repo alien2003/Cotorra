@@ -1,6 +1,7 @@
 package io.github.alien2003.cotorra.algo.schedule
 
 import io.github.alien2003.cotorra.data.Alarm
+import io.github.alien2003.cotorra.data.OccurrencePhase
 import io.github.alien2003.cotorra.data.OccurrenceState
 import java.time.Duration
 import java.time.Instant
@@ -39,6 +40,10 @@ public object Schedule {
 
     /** [LATE_RING_LIMIT_MINUTES] as a duration. */
     public val LATE_RING_LIMIT: Duration = Duration.ofMinutes(LATE_RING_LIMIT_MINUTES)
+
+    /** Order of [ScheduleResult.snoozeRings]: by snooze end, then [Occurrence.ORDER]. */
+    private val SNOOZE_RING_ORDER: Comparator<SnoozeRing> =
+        compareBy<SnoozeRing> { it.at }.thenBy(Occurrence.ORDER) { it.occurrence }
 
     /** Start date `s = max(localDate(armedSince) - 1 day, lastHandledDate + 1 day)` of the candidate search (6.1). */
     public fun searchStart(
@@ -188,7 +193,7 @@ public object Schedule {
         val outcomes =
             alarms
                 .filter { it.enabled && !it.deleted }
-                .map { planner.plan(it, states[it.id] ?: OccurrenceState(armedSince = it.createdAt)) }
+                .map { planIsolated(planner, it, states[it.id] ?: OccurrenceState(armedSince = it.createdAt), strict) }
         val upcoming = outcomes.mapNotNull { it.upcoming }.sortedWith(Occurrence.ORDER)
         return ScheduleResult(
             now = now,
@@ -198,11 +203,70 @@ public object Schedule {
             missed = outcomes.mapNotNull { it.missed }.sortedWith(Occurrence.ORDER),
             silentlyMissed = outcomes.flatMap { it.silentlyMissed }.sortedWith(Occurrence.ORDER),
             activeRings = outcomes.mapNotNull { it.activeRing }.sortedWith(Occurrence.ORDER),
+            snoozeRings = outcomes.mapNotNull { it.snoozeRing }.sortedWith(SNOOZE_RING_ORDER),
             trackingChanges = outcomes.mapNotNull { it.trackingChange },
             states = states + outcomes.associate { it.alarm.id to it.state },
             clearSkipDates = outcomes.filter { isSkipStale(it.alarm, now, zone) }.map { it.alarm.id },
-            disableOnceAlarms = outcomes.filter { it.alarm.isOnce && it.handledHere }.map { it.alarm.id },
+            disableOnceAlarms = outcomes.filter { it.alarm.isOnce && (it.handledHere || it.disableOnce) }.map { it.alarm.id },
             issues = outcomes.flatMap { it.issues },
         )
+    }
+
+    /**
+     * Plans one alarm. In production mode (not [strict]) any failure of that alarm (e.g. a corrupt runtime state) is
+     * isolated (section 6.1): the alarm gets an `UNSCHEDULABLE` issue, nothing scheduled and its state unchanged, and
+     * the other alarms are planned as usual. In strict (test) mode the failure propagates. Catching any runtime failure
+     * is the point: the defect is unknown, and it must never stop the scheduling of the other alarms.
+     */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private fun planIsolated(
+        planner: AlarmPlanner,
+        alarm: Alarm,
+        state: OccurrenceState,
+        strict: Boolean,
+    ): AlarmOutcome {
+        if (strict) return planner.plan(alarm, state)
+        return try {
+            planner.plan(alarm, state)
+        } catch (e: RuntimeException) {
+            AlarmOutcome.empty(alarm, state, listOf(ScheduleIssue(ScheduleIssueKind.UNSCHEDULABLE, alarm.id, alarm.hour, alarm.minute)))
+        }
+    }
+
+    /**
+     * The runtime state after [alarm] was (re-)armed at [now] (section 2.4): created, enabled, or its `hour`, `minute`
+     * or `repeatDays` changed; [alarm] is the alarm after the change (with its newly pinned `onceDate`, section 3.2).
+     * `armedSince = now`; a ringing or snoozed active occurrence ends (section 5: an edit is a new intent), a tracked one
+     * stays so that [next] with [RecomputeReason.EDIT] reports its [TrackingChange]; and `lastHandledDate` drops
+     * back to the latest date whose deadline (new time, [zone]) is at or before [now] when it was later than that: a
+     * date handled early (a smart ring dismissed before its deadline, a skip, a cancel) becomes a candidate again,
+     * while dates whose deadline has passed stay handled (invariants 10 and 19); `armedSince` already blocks every
+     * deadline at or before [now].
+     */
+    public fun rearm(
+        alarm: Alarm,
+        state: OccurrenceState,
+        now: Instant,
+        zone: ZoneId,
+    ): OccurrenceState {
+        val last = state.lastHandledDate
+        val passed = latestPassedDate(alarm.hour, alarm.minute, now, zone)
+        val handled = if (last != null && last.isAfter(passed)) passed else last
+        val tracked = state.active?.takeIf { it.phase == OccurrencePhase.TRACKING }
+        return state.copy(armedSince = now.toEpochMilli(), lastHandledDate = handled, active = tracked)
+    }
+
+    /**
+     * The latest local date whose deadline at [hour]:[minute] in [zone], resolved with `armedSince = now` as after the
+     * re-arm, is at or before [now] (dates without an occurrence skipped). Always before [pinnedOnceDate] at [now].
+     */
+    private fun latestPassedDate(
+        hour: Int,
+        minute: Int,
+        now: Instant,
+        zone: ZoneId,
+    ): LocalDate {
+        val dates = generateSequence(LocalDate.ofInstant(now, zone).plusDays(1)) { it.minusDays(1) }
+        return dates.first { date -> Deadlines.deadlineInstant(date, hour, minute, zone, now)?.isAfter(now) == false }
     }
 }

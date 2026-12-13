@@ -87,20 +87,28 @@ public data class AlarmList(
      * `deleted = false` (deletion goes through [deleteAlarm]),
      * gets `lastModifiedAt = max(now, previous + 1)` and `modifiedBy = by`; a change of `hour`, `minute` or
      * `repeatDays` clears `skipDate` (section 4); `onceDate` is cleared unless the alarm is an enabled once-alarm (the
-     * caller pins it in [change] when needed, section 3.2). An edit that changes nothing returns this document. An edit
-     * of the last created alarm updates `Settings.template` (section 2.3).
+     * caller pins it, section 3.2). An edit that changes nothing returns this document. An edit of the last created
+     * alarm updates `Settings.template` (section 2.3).
      *
-     * @throws IllegalArgumentException if the alarm does not exist, is deleted, or the edit makes it invalid.
+     * Pinning: an edit that keeps an enabled once-alarm enabled but changes its `hour` or `minute` must re-pin its
+     * date (section 3.2: "saved enabled (created, enabled, or time changed)"): pass [pinnedOnceDate] (the schedule's
+     * pinned date for the new time at [now]), or set a different `onceDate` in [change]. Keeping the old date silently
+     * could leave a deadline that is already past. Other edits may set `onceDate` in [change]; [pinnedOnceDate], when
+     * given, wins for an enabled once-alarm.
+     *
+     * @throws IllegalArgumentException if the alarm does not exist, is deleted, the edit makes it invalid, or a time
+     *   edit of an enabled once-alarm was not re-pinned.
      */
     public fun editAlarm(
         id: String,
         now: Long,
         by: DeviceRole,
+        pinnedOnceDate: LocalDate? = null,
         change: (Alarm) -> Alarm,
     ): AlarmList {
         val old = requireNotNull(alarm(id)) { "no alarm with id $id" }
         require(!old.deleted) { "alarm $id is deleted" }
-        val changed = change(old).copy(id = old.id, createdAt = old.createdAt, deleted = false)
+        val changed = pinned(old, change(old).copy(id = old.id, createdAt = old.createdAt, deleted = false), pinnedOnceDate)
         if (changed == old) return this
         val timeChanged = changed.hour != old.hour || changed.minute != old.minute || changed.repeatDays != old.repeatDays
         val edited =
@@ -168,6 +176,25 @@ public data class AlarmList(
     public fun purgeTombstones(now: Long): AlarmList {
         val retentionMs = TimeUnit.DAYS.toMillis(Alarm.TOMBSTONE_RETENTION_DAYS)
         return copy(alarms = alarms.filterNot { it.deleted && now - it.lastModifiedAt >= retentionMs })
+    }
+
+    /**
+     * [changed] with [pinnedOnceDate] applied to an enabled once-alarm; rejects a time edit of an enabled once-alarm
+     * that keeps the date of [old] without an explicit pin (see [editAlarm]).
+     */
+    private fun pinned(
+        old: Alarm,
+        changed: Alarm,
+        pinnedOnceDate: LocalDate?,
+    ): Alarm {
+        val enabledOnce = changed.isOnce && changed.enabled
+        if (pinnedOnceDate != null) return if (enabledOnce) changed.copy(onceDate = pinnedOnceDate) else changed
+        val clockChanged = changed.hour != old.hour || changed.minute != old.minute
+        val stayedEnabledOnce = enabledOnce && old.isOnce && old.enabled
+        require(!(clockChanged && stayedEnabledOnce && changed.onceDate == old.onceDate)) {
+            "alarm ${old.id}: a time edit of an enabled once-alarm must re-pin onceDate"
+        }
+        return changed
     }
 
     private fun requireValid(alarm: Alarm) {

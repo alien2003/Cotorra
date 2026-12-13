@@ -63,7 +63,7 @@ data class Alarm(
 }
 
 /**
- * Every simulated alarm of one included night.
+ * Every simulated alarm of one included night. A flat record built in one place ([simulate]), hence the long constructor.
  *
  * @property id Subject id.
  * @property hypnogram Labels.
@@ -74,6 +74,7 @@ data class Alarm(
  * @property excludedAlarms Alarms excluded for unscored epochs.
  * @property movementByStage `M_k` of the morning 30-min alarms per PSG stage (S11).
  */
+@Suppress("LongParameterList")
 class SubjectRun(
     val id: String,
     val hypnogram: Hypnogram,

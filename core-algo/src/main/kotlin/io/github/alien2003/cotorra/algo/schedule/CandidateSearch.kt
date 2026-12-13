@@ -55,13 +55,25 @@ internal object CandidateSearch {
     ): SearchOutcome {
         val armedSince = Instant.ofEpochMilli(state.armedSince)
         val last = state.lastHandledDate
-        val found =
-            alarm.onceDate?.let { pinned ->
-                val dates = generateSequence(pinned) { it.plusDays(1) }.take(ONCE_MOVE_DATES)
-                dates.firstNotNullOfOrNull { resolve(alarm, it, zone, armedSince) }
-            }
+        val found = pinnedOnce(alarm, state, zone)
         val eligible = found?.takeIf { (last == null || it.date.isAfter(last)) && it.deadline.isAfter(armedSince) }
         return eligible ?: SearchOutcome.NotFound
+    }
+
+    /**
+     * The resolved date and deadline of a once-alarm's pinned `onceDate` (moved forward over dates without an
+     * occurrence, section 3.3), whether or not it is still a candidate; `null` without `onceDate` or occurrence.
+     */
+    fun pinnedOnce(
+        alarm: Alarm,
+        state: OccurrenceState,
+        zone: ZoneId,
+    ): SearchOutcome.Found? {
+        val armedSince = Instant.ofEpochMilli(state.armedSince)
+        return alarm.onceDate?.let { pinned ->
+            val dates = generateSequence(pinned) { it.plusDays(1) }.take(ONCE_MOVE_DATES)
+            dates.firstNotNullOfOrNull { resolve(alarm, it, zone, armedSince) }
+        }
     }
 
     private fun searchRepeating(

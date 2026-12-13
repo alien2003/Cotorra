@@ -18,6 +18,7 @@ import io.github.alien2003.cotorra.data.WakeMethod
 
 /**
  * Samples of one night as read from the converted files (protocol section 4), times in ms since PSG start, sorted.
+ * Flat sample columns, hence the long constructor; not a data class because it holds arrays.
  *
  * @property id Public subject id.
  * @property accelT Accelerometer times.
@@ -28,6 +29,7 @@ import io.github.alien2003.cotorra.data.WakeMethod
  * @property hrBpm Heart rate, bpm.
  * @property hypnogram PSG labels.
  */
+@Suppress("LongParameterList")
 class SubjectData(
     val id: String,
     val accelT: LongArray,

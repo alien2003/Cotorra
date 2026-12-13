@@ -142,6 +142,8 @@ class AlarmListCodecTest {
                                 phase = OccurrencePhase.entries[random.nextInt(OccurrencePhase.entries.size)],
                                 snoozeUntil = if (random.nextBoolean()) TestAlarms.instantMs(random) else null,
                                 autoSnoozes = random.nextInt(4),
+                                ringStartedAt = if (random.nextBoolean()) TestAlarms.instantMs(random) else null,
+                                manualSnooze = random.nextBoolean(),
                             )
                         }
                     TestAlarms.uuid(random) to

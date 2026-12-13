@@ -97,7 +97,7 @@ any permission dialog; the smart methods are a deliberate choice.
 |---|---|---|
 | `armedSince` | `Long` (epoch ms) | Set to now when the alarm is created, enabled, or its `hour`, `minute` or `repeatDays` change. Occurrences with `deadline <= armedSince` never ring. Clock moved back: on `TIME_SET` and at boot, if `now < armedSince`, then `armedSince = now` (`lastHandledDate` is kept, so a handled date still cannot ring twice) **[decision]**: otherwise an RTC reset or a manual mistake that puts the clock days back would silently suppress every occurrence until the clock catches up. |
 | `lastHandledDate` | `String?` (local date) | Latest handled occurrence date. Only occurrences with `date > lastHandledDate` are candidates. |
-| `active` | `ActiveOccurrence?` | The occurrence currently tracked / in its window / ringing / snoozed: `date`, `phase` (`TRACKING`, `RINGING`, `SNOOZED`), `snoozeUntil`, `autoSnoozes`. |
+| `active` | `ActiveOccurrence?` | The occurrence currently tracked / in its window / ringing / snoozed: `date`, `phase` (`TRACKING`, `RINGING`, `SNOOZED`), `snoozeUntil`, `autoSnoozes`, `ringStartedAt` (start of the current ring; a `RINGING` without it, past its ring timeout, or carried over a process start is a dead ring and never blocks a ring entry point), `manualSnooze` (the snooze end replaces the deadline alarm, section 5). |
 
 Sync of runtime state to the phone (backup ring) is stage 5 and needs its own ADR.
 
