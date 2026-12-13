@@ -1,0 +1,107 @@
+name: walch
+
+# The pre-registered Walch run (docs/prereg/walch-protocol.md). Manual only, never on push. Before anything is
+# downloaded the protocol lock of section 0 is checked: first the protocol file against its committed hash, then the
+# run's code against the locked commit, whose sha is read from the hashed protocol itself (section 0, "Code commit the
+# run will use"), so it cannot be changed after the lock without failing the hash check. Without a lock the job stops.
+# The diff covers the protocol's list (core-algo/, algo-cli/, tools/train/, this workflow) plus everything else the
+# simulated numbers depend on: core-data/ (precision, schema, enums used by the detector), the Gradle build and version
+# catalog, and the setup-build action. The commands and their results go to report/lock-check.log, which is uploaded
+# with the report and copied into docs/prereg/commands-walch.log.
+#
+# Raw and converted data stay on the runner (tools/train/out/, git-ignored). Only the aggregate report (tables, no
+# per-subject raw data, no per-alarm files) is uploaded.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2g -Dkotlin.daemon.jvmargs=-Xmx2g
+  DATASET_VERSION: sleep-accel-1.0.0
+
+jobs:
+  walch:
+    name: walch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The lock check diffs against the locked commit.
+          fetch-depth: 0
+      - name: Protocol lock check (protocol section 0)
+        run: |
+          set -euo pipefail
+          report=tools/train/out/walch-sim/report
+          mkdir -p "$report"
+          log="$report/lock-check.log"
+          note() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" | tee -a "$log"; }
+          note "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+          note "HEAD: $(git rev-parse HEAD)"
+          if [ ! -f docs/prereg/walch-protocol.md.sha256 ]; then
+            note "FAIL protocol not locked: docs/prereg/walch-protocol.md.sha256 missing"
+            echo "::error::protocol not locked (docs/prereg/walch-protocol.md.sha256 missing)"
+            exit 1
+          fi
+          note "command: (cd docs/prereg && sha256sum -c walch-protocol.md.sha256)"
+          status=0
+          hash_out=$(cd docs/prereg && sha256sum -c walch-protocol.md.sha256 2>&1) || status=$?
+          note "result: exit $status: $hash_out"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::protocol file does not match its committed hash"
+            exit 1
+          fi
+          locked_sha=$(grep -m1 'Code commit the run will use' docs/prereg/walch-protocol.md | grep -oE '[0-9a-f]{40}' | head -n 1 || true)
+          if ! [[ "$locked_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            note "FAIL protocol not locked: no 40-hex commit sha on the 'Code commit the run will use' line"
+            echo "::error::protocol not locked (no commit sha in section 0 of docs/prereg/walch-protocol.md)"
+            exit 1
+          fi
+          note "locked commit: $locked_sha"
+          paths=(core-algo/ core-data/ algo-cli/ tools/train/ gradle/ build.gradle.kts settings.gradle.kts gradle.properties
+            .github/workflows/walch.yml .github/actions/setup-build/)
+          note "command: git diff --quiet $locked_sha HEAD -- ${paths[*]}"
+          status=0
+          git diff --quiet "$locked_sha" HEAD -- "${paths[@]}" || status=$?
+          note "result: exit $status"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::code changed since the locked commit $locked_sha"
+            git diff --stat "$locked_sha" HEAD -- "${paths[@]}" | tee -a "$log"
+            exit 1
+          fi
+          note "lock check passed: protocol hash and locked code unchanged"
+      - uses: ./.github/actions/setup-build
+      - name: Synthetic sanity checks (gate, protocol section 10)
+        run: ./gradlew :algo-cli:run --args="simulate"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Dataset cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/train/out/raw
+          key: walch-${{ env.DATASET_VERSION }}
+      - name: Download (every file verified against SHA256SUMS.txt)
+        run: python -I tools/train/download.py --out tools/train/out/raw
+      - name: Convert
+        run: python -I tools/train/cotorra_walch.py --raw tools/train/out/raw/sleep-accel/1.0.0 --out tools/train/out/walch
+      - name: Simulate (algo-cli walch-sim)
+        run: >-
+          ./gradlew :algo-cli:run
+          --args="walch-sim $GITHUB_WORKSPACE/tools/train/out/walch $GITHUB_WORKSPACE/tools/train/out/walch-sim"
+      - name: Upload the aggregate report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walch-report
+          path: tools/train/out/walch-sim/report/
+          if-no-files-found: warn
+          retention-days: 30

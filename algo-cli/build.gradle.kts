@@ -26,6 +26,4 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // No tests yet in stage 0; the module gets them with the first CLI command (stage 2).
-    failOnNoDiscoveredTests = false
 }

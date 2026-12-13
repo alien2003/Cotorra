@@ -1,0 +1,4 @@
+# tools/train needs only the Python standard library at run time (Python 3.12, from /.mise.toml).
+# Test-only dependency, pinned to the latest stable release on PyPI (checked 2026-12-13 via
+# https://pypi.org/pypi/pytest/json). Installed only in CI.
+pytest==9.2.0

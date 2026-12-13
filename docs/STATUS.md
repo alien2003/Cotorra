@@ -45,7 +45,10 @@ ADR 0005 (alarm model, schedule), ADR 0006 (detector), `docs/prereg/walch-protoc
 - [ ] `RobustStats` (median, MAD x 1.4826, P10) next to `Stats`, tested against hand-computed values
 - [ ] Schedule: `deadlineInstant` with gap = transition instant and overlap = earlier offset; `candidate`, `next`, plans
       FULL / SHORT_CALIBRATION / NONE, overdue / boot / clock / zone rules, overlap ordering (ADR 0005 sections 3-6)
+      -- code written (`algo/schedule`), not yet compiled or run: waits for CI
 - [ ] Schedule property tests: invariants 1-19 of ADR 0005 section 8 over the listed zones, 200 seeds
+      -- written (15 and 18 against the late-decision gate and ring-timeout rules; the detector does not exist yet),
+      waits for CI
 - [ ] `FeatureExtractor` (200-ms bins, `M_k`, HR sample-and-hold and 60-s median, steps, off-body, vibration mask, multi-stream finalisation, rate-change flag,
       quantised features)
 - [ ] Calibration and combination with prior nights, floors and clamps (ADR 0006 section 4)
