@@ -11,7 +11,8 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.kotlinx.serialization.json)
+    // api: the public model exposes kotlinx-serialization types (serializers, JsonObject in the night-log header).
+    api(libs.kotlinx.serialization.json)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
