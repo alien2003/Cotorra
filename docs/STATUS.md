@@ -8,7 +8,7 @@ Read this first in a new session. Rules: `CLAUDE.md`. Decisions: `docs/adr/`.
 |---|---|---|
 | 0 | Skeleton: mise, repository, CI (section "Time budget" of CLAUDE.md) on empty modules, green run within budget | in progress |
 | 1 | X3 spike: minimal watch app from CI; FGS overnight, sensor rates, vibration through bedtime/DND, Data Layer, battery -> `docs/research/x3-spike.md` | not started |
-| 2 | Core: alarm model, next ring time, detector, synthetic data, `algo-cli`, pre-registration and Walch run in CI, `ALGORITHM.md` | not started |
+| 2 | Core: alarm model, next ring time, detector, synthetic data, `algo-cli`, pre-registration and Walch run in CI, `ALGORITHM.md` | in progress (design written, see checklist) |
 | 3 | Watch as a plain alarm: list, create, edit, ring, snooze, skip, tile, complication, reboot | not started |
 | 4 | Tracking and smart methods on the watch, night log, morning rating | not started |
 | 5 | Phone: sync, system registration, AlarmClock intents, backup ring, bedtime check, night-log transfer | not started |
@@ -27,6 +27,47 @@ Stage 1 runs in parallel with stage 2. Stages 7-8 run while the nights of stage 
 - [ ] CI: lint, unit, screenshots, e2e-wear, e2e-phone, algo, apk; dependabot; release workflow skeleton
 - [ ] Public repository `alien2003/Cotorra` created, first green run within 15 minutes
 
+## Stage 2 checklist (core)
+Design (2026-12-13, documents only; nothing below is implemented or verified yet):
+ADR 0005 (alarm model, schedule), ADR 0006 (detector), `docs/prereg/walch-protocol.md` (draft, not locked),
+`docs/night-log-format.md`.
+
+`:core-data`
+- [ ] `Alarm`, `WakeMethod`, `AlarmTemplate`, `Settings`, `Sensitivity`, `DeviceRole`, `AlarmList` with `schemaVersion`,
+      validation (ADR 0005 section 2); `OccurrenceState` (2.4)
+- [ ] Round-trip, unknown-field, invalid-alarm and `lastModifiedAt` tests (ADR 0005 invariants 16-17)
+- [ ] Night-log v1 model, append-only writer, tolerant reader (`docs/night-log-format.md` sections 2, 5)
+
+`:core-algo`
+- [ ] `RobustStats` (median, MAD x 1.4826, P10) next to `Stats`, tested against hand-computed values
+- [ ] Schedule: `deadlineInstant` with gap = transition instant and overlap = earlier offset; `candidate`, `next`, plans
+      FULL / SHORT_CALIBRATION / NONE, overdue / boot / clock / zone rules, overlap ordering (ADR 0005 sections 3-6)
+- [ ] Schedule property tests: invariants 1-15 of ADR 0005 section 8 over the listed zones, 200 seeds
+- [ ] `FeatureExtractor` (200-ms bins, `M_k`, HR carry and 60-s median, steps, off-body, vibration mask, lateness)
+- [ ] Calibration and combination with prior nights, floors and clamps (ADR 0006 section 4)
+- [ ] `Detector` state machines for EXACT / LIGHT_SLEEP / GENTLE / BOTH, light / deep rules, gentle plan and pulses,
+      untracked fallback, `EpochDecision`, `DetectorParams` + `ALGO_VERSION` + `paramsHash`
+- [ ] Detector tests: hand-made features, state-machine sequences, never late / never before the window, replay
+      equality, determinism
+- [ ] `SyntheticNightGenerator` (ADR 0006 section 14)
+
+`:algo-cli`
+- [ ] `simulate` over synthetic nights; `replay <night log>`; `walch-sim` over converted Walch files with the result
+      files and report tables of the protocol (sections 5-8)
+
+`tools/train` (Python, CI only)
+- [ ] `download.py` (from PulseStages, sleep-accel only), `cotorra_walch.py` converter, reader tests on toy files
+- [ ] `DATASETS.md` with licence and citations
+
+Pre-registration and run
+- [ ] Synthetic sanity checks 1-9 of the protocol green in CI
+- [ ] Lock: fill section 0 of `walch-protocol.md`, commit `walch-protocol.md.sha256` and `commands-walch.log`
+- [ ] CI job `walch` (`workflow_dispatch`, <= 30 min, dataset cached, no data artifacts)
+- [ ] Run, report `docs/research/walch-run.md` (all of P1, P2, S1-S14, exclusions, deviations), update
+      `DetectorParams` defaults per protocol section 9
+- [ ] `ALGORITHM.md` (detector and schedule for readers, results, limitations)
+- [ ] Stage closed with green CI and a STATUS entry: verified vs hypothesis
+
 ## Owner actions
 - 2026-12-13: public repository approved. Watch paired for wireless debugging from Windows; connect address still
   needed (asked when the spike APK is ready).
@@ -39,3 +80,7 @@ Stage 1 runs in parallel with stage 2. Stages 7-8 run while the nights of stage 
 ## Hypotheses (not yet verified)
 - Battery target: <= 3 % for a 45 + 30 minute tracked window.
 - Detector start thresholds (>= 3 movements / 5 min, HR > 1.15 x median) are hypotheses until the Walch run.
+- All start values of ADR 0005 and ADR 0006 (snooze 10 min, ring timeout, late-ring grace 60 min, minimum calibration
+  10 min, 200-ms bins, log-scale robust z, spread clamp 0.30-1.50, threshold clamp 0.10-3.0 m/s^2, deep rule,
+  gentle lengths and pulse levels, lateness 90 s) are hypotheses until the Walch run, the spike or stage 6.
+- Night-log size ~50-75 KB per tracked night (estimate, measured in stage 4).
