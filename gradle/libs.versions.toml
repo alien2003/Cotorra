@@ -1,9 +1,9 @@
 # Versions verified against Maven metadata and release pages on 2026-12-13 (docs/research/platform-facts.md, "Versions
 # table"). Dependabot proposes updates monthly (.github/dependabot.yml).
 [versions]
-# compileSdk 37 is the minor-versioned platform "android-37.0"; targetSdk 36 = Wear OS 6 / Android 16 (ADR 0003).
+# compileSdk 37.2 (platform "android-37.2"): Compose BOM 2026.12 needs >= 37.1; targetSdk 36 = Wear OS 6 / Android 16 (ADR 0003).
 compileSdk = "37"
-compileSdkMinor = "0"
+compileSdkMinor = "2"
 targetSdk = "36"
 minSdkWear = "34"
 minSdkPhone = "31"

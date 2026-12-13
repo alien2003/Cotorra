@@ -11,6 +11,7 @@ Date: 2026-12-13. Status: accepted.
 | `:wear` | Android app (Wear OS) | The product: UI, alarm scheduling and ringing, tracking service, tile, complication, Data Layer | `:core-algo`, `:core-data` |
 | `:phone` | Android app (phone) | Companion: list/edit, sync, `setAlarmClock`, AlarmClock intents, backup ring, bedtime check, night-log transfer | `:core-algo`, `:core-data` |
 | `:spike-wear` | Android app (Wear OS), never released | X3 spike (stage 1): sensor rates, FGS lifetime, vibration, Data Layer probe. Own applicationId `io.github.alien2003.cotorra.spike` | nothing |
+| `:spike-phone` | Android app (phone), never released | Phone side of the Data Layer probe; same applicationId as `:spike-wear` | nothing |
 
 - `:core-data` and `:core-algo` stay pure JVM: no Android plugin and no `androidx.*`, `com.android.*`,
   `com.google.android.*` on their runtime classpath. Their tests are plain JUnit and fast.

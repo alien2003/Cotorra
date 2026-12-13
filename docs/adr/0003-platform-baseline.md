@@ -3,7 +3,7 @@
 Date: 2026-12-13. Status: accepted. Facts and sources: `docs/research/platform-facts.md`.
 
 ## Decision
-- **SDK levels.** targetSdk 36 (Wear OS 6 = Android 16). compileSdk 37.0 (platform already used by past projects;
+- **SDK levels.** targetSdk 36 (Wear OS 6 = Android 16). compileSdk 37.2 (Compose BOM 2026.12 requires >= 37.1;
   avoids AAR metadata failures of newer AndroidX artifacts). Watch minSdk 34 (Wear OS 5): the owner's X3 is on Wear
   OS 6, and one older level keeps the app usable on common watches while limiting permission branches to
   `BODY_SENSORS` (34-35) versus `health.READ_HEART_RATE` (36+). Phone minSdk 31 (Android 12, exact-alarm permission

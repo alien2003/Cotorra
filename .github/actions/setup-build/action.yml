@@ -23,9 +23,9 @@ runs:
       run: |
         set -euo pipefail
         SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-        # compileSdk 37 is the minor-versioned platform "android-37.0"; AGP 9.5 defaults to build-tools 36.0.0.
+        # compileSdk 37.2 is the minor-versioned platform "android-37.2"; AGP 9.5 defaults to build-tools 36.0.0.
         PACKAGES=()
-        [ -d "$ANDROID_HOME/platforms/android-37.0" ] || PACKAGES+=("platforms;android-37.0")
+        [ -d "$ANDROID_HOME/platforms/android-37.2" ] || PACKAGES+=("platforms;android-37.2")
         [ -d "$ANDROID_HOME/build-tools/36.0.0" ] || PACKAGES+=("build-tools;36.0.0")
         if [ "${#PACKAGES[@]}" -gt 0 ]; then
           yes | "$SDKMANAGER" --licenses > /dev/null || true

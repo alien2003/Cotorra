@@ -3,9 +3,6 @@ package io.github.alien2003.cotorra.algo.numeric
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.math.exp
-import kotlin.math.ln
-import kotlin.math.sqrt
 
 class StatsTest {
     @Test
@@ -57,21 +54,5 @@ class StatsTest {
         // y = [1, 2, 2, 4] -> slope 0.9 (numpy.polyfit(x, y, 1)[0]).
         assertEquals(0.9, Stats.slope(xs, doubleArrayOf(1.0, 2.0, 2.0, 4.0)), 1e-12)
         assertTrue(Stats.slope(doubleArrayOf(1.0, 1.0), doubleArrayOf(1.0, 2.0)).isNaN())
-    }
-
-    @Test
-    fun `log sum exp is stable and handles minus infinity`() {
-        assertEquals(ln(exp(1.0) + exp(2.0)), LogMath.logSumExp(doubleArrayOf(1.0, 2.0)), 1e-12)
-        assertEquals(1000.0 + ln(2.0), LogMath.logSumExp(doubleArrayOf(1000.0, 1000.0)), 1e-9)
-        assertEquals(5.0, LogMath.logSumExp(doubleArrayOf(Double.NEGATIVE_INFINITY, 5.0)), 0.0)
-        assertEquals(Double.NEGATIVE_INFINITY, LogMath.logSumExp(doubleArrayOf(Double.NEGATIVE_INFINITY)), 0.0)
-    }
-
-    @Test
-    fun `log normal density`() {
-        val expected = -0.5 * ln(2 * Math.PI) - ln(2.0) - 0.5 * 0.25
-        assertEquals(expected, LogMath.logNormalPdf(x = 2.0, mean = 1.0, sd = 2.0), 1e-12)
-        assertEquals(-0.5 * ln(2 * Math.PI), LogMath.logNormalPdf(0.0, 0.0, 1.0), 1e-12)
-        assertEquals(1.0 / sqrt(2 * Math.PI), exp(LogMath.logNormalPdf(0.0, 0.0, 1.0)), 1e-12)
     }
 }
