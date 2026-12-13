@@ -37,4 +37,4 @@ runs:
     # build's plugins, is retried (.github/scripts/gradle-retry.sh).
     - name: Resolve the build's plugins (retried)
       shell: bash
-      run: .github/scripts/gradle-retry.sh help -q
+      run: .github/scripts/gradle-retry.sh help

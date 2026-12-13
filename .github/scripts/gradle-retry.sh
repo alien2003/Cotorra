@@ -35,8 +35,13 @@ for attempt in $(seq 1 "$attempts"); do
   if [ "$attempt" -lt "$attempts" ]; then
     pause=${pauses[$((attempt - 1))]}
     echo "::warning::Gradle could not reach a repository (exit $status, attempt $attempt of $attempts); retrying in ${pause} s."
+    # Diagnosis: the repository lines of the failed attempt and a direct request to Google Maven for the AGP marker.
+    grep -E "Could not|status code|timed out|refused|reset|handshake|resolution" "$log" | head -20 || true
+    curl -sS -o /dev/null -w "Google Maven AGP marker: HTTP %{http_code} in %{time_total} s\n" \
+      "https://dl.google.com/android/maven2/com/android/application/com.android.application.gradle.plugin/maven-metadata.xml" || true
     sleep "$pause"
-    extra=(--refresh-dependencies)
+    # --info shows the repository request that failed on the next attempt.
+    extra=(--refresh-dependencies --info)
   fi
 done
 exit "$status"

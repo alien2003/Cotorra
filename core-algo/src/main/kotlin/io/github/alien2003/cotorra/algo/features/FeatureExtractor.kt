@@ -257,7 +257,7 @@ public class FeatureExtractor(
             val mx = binSumX / binCount
             val my = binSumY / binCount
             val mz = binSumZ / binCount
-            if (lastValidBin == bin - 1) {
+            if (lastValidBin != NO_BIN && lastValidBin == bin - 1) {
                 val dx = mx - lastMeanX
                 val dy = my - lastMeanY
                 val dz = mz - lastMeanZ
