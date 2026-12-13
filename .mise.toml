@@ -1,0 +1,19 @@
+[tools]
+java = "temurin-17"
+python = "3.12"
+
+[env]
+ANDROID_HOME = "{{config_root}}/.tooling/android-sdk"
+ANDROID_SDK_ROOT = "{{config_root}}/.tooling/android-sdk"
+GRADLE_USER_HOME = "{{config_root}}/.tooling/gradle"
+# Windows adb via WSL interop (found on PATH through scoop shims). The Linux adb is never used for devices.
+ADB_WIN = "adb.exe"
+# Debug keystore and other Android user state stay inside the project. No AVDs are created locally (CLAUDE.md).
+ANDROID_USER_HOME = "{{config_root}}/.tooling/android-user"
+# At most 6 workflow agents at a time, so the owner's computer stays usable (CLAUDE.md, "Workflows").
+CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS = "6"
+_.path = [
+  "{{config_root}}/.tooling/android-sdk/cmdline-tools/latest/bin",
+  "{{config_root}}/.tooling/android-sdk/platform-tools",
+]
+_.python.venv = { path = "{{config_root}}/.tooling/venv", create = true }

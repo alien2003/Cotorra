@@ -1,0 +1,39 @@
+# Gradle / Kotlin
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# Local tooling (mise-managed SDK, Gradle user home, venv, reference copies)
+.tooling/
+local.properties
+
+# Health data, night logs, device dumps: NEVER commit
+.data/
+tools/**/out/
+
+# Signing material and secrets
+.secrets/
+*.jks
+*.keystore
+keystore.properties
+
+# IDE / build outputs
+.idea/
+*.iml
+captures/
+*.apk
+*.aab
+output-metadata.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editors / agents
+.DS_Store
+Thumbs.db
+*.swp
+.claude/worktrees/
+.claude/settings.local.json
