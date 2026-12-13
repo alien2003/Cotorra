@@ -10,8 +10,8 @@ device does. Raw logs stay in `.data/spike/` (git-ignored); only aggregates with
 
 | # | Question | Pass | If it fails |
 |---|---|---|---|
-| 1 | Does a `health` foreground service with sensors live the whole night? Which battery settings does it need? | Service alive from start to the morning alarm, no gap in accelerometer batches longer than 5 min | Stop and offer the owner options (CLAUDE.md) |
-| 2 | Real rate and delivery latency of accelerometer and heart rate with the screen off | Accelerometer >= 25 Hz delivered in batches; heart rate at least every 10 s from at least one source | Adapt features (e.g. lower rate) |
+| 1 | Does a `health` foreground service with sensors live the whole night? Which battery settings does it need? | Service alive from start to the morning alarm; >= 95 % of 10-s epochs have `C_k >= 25` (ADR 0006 3.2) and no gap between accelerometer batches longer than 2 x the configured `maxReportLatency` | Stop and offer the owner options (CLAUDE.md) |
+| 2 | Real rate and delivery latency of accelerometer and heart rate with the screen off | Accelerometer >= 25 Hz delivered in batches; heart rate valid or held (ADR 0006 3.3, sample-and-hold of an on-change sensor) for >= 90 % of epochs from at least one source; the HR inter-event interval distribution and accuracy transitions are logged (an on-change sensor sends nothing while bpm is stable, so event spacing alone is not a criterion) | Adapt features (e.g. lower rate) |
 | 3 | Does alarm vibration break through Bedtime mode and Do Not Disturb of ColorOS Watch? Are strong and soft vibrations distinguishable? Does the ringing screen appear by itself? | `USAGE_ALARM` vibration felt in both modes; soft and strong told apart; record which path brings the ringing screen | Stop and offer the owner options |
 | 4 | Is the Data Layer available between the X3 and the owner's phone, and what happens when the phone is away? | Phone node listed, message round trip works, failure when away is detected and recovers | Phone companion features redesigned (watch keeps working alone) |
 | 5 | Battery drain over a night with tracking (and a baseline without) | Tracking window costs <= 3 % (hypothesis target) | Adjust sampling and batching |
@@ -33,9 +33,17 @@ device does. Raw logs stay in `.data/spike/` (git-ignored); only aggregates with
 4. **Heart-rate A/B**: 5 min `SensorManager.TYPE_HEART_RATE`, then 5 min Health Services `MeasureClient`, screen off;
    logs sample count and intervals.
 5. **Night test**: the owner sets the wake time; a `health` foreground service runs until then with the accelerometer
-   (batched, `maxReportLatency` 60 s), heart rate (`SensorManager`), off-body and step detector sensors. Per-minute
-   aggregates: event counts per sensor, batch gaps, max delivery latency, heart-rate median, battery level, screen and
-   Doze state, service lifecycle (start, stop, unexpected restart). At the wake time the test alarm of screen 3 rings.
+   (batched, latency of ADR 0006 section 12 "Sensor delivery", at most 60 s), heart rate (`SensorManager`), off-body
+   and step detector sensors, all with the same latency. Run twice: one night **without** and one **with** the partial
+   wake lock `cotorra:SensorDrain`, so question 5 measures the battery-vs-delivery trade-off. Recorded once: the
+   accelerometer actually used and its `isWakeUpSensor()`, whether a wake-up accelerometer exists, `fifoReserved` /
+   `fifoMax` of each sensor, presence of `TYPE_LOW_LATENCY_OFFBODY_DETECT`. Per-minute aggregates: event counts per
+   sensor; accelerometer samples per 10-s epoch (min / median / max) and empty 200-ms bins; batch inter-arrival times
+   and whether batches keep arriving while the AP is suspended; max delivery latency and the arrival order of the four
+   streams relative to the accelerometer batch (for ADR 0006 3.6); HR inter-event intervals, accuracy changes and the
+   heart-rate median; whether HR reports `NO_CONTACT` when the watch is taken off (a short off-wrist test before
+   sleep); battery level; screen and Doze state; service lifecycle (start, stop, unexpected restart). At the wake time
+   the test alarm of screen 3 rings.
 6. **Baseline night** (optional second night): no sensors, only battery level every 30 min by inexact alarms.
 7. **Data Layer**: connected nodes (name, nearby), capability lookup of the phone app, ping message with round-trip
    time, an urgent DataItem; repeatable with the phone's Bluetooth off to see the failure and the recovery.
