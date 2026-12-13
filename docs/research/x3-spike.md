@@ -82,7 +82,23 @@ into `.data/spike/` (with the owner's permission, CLAUDE.md hard rule 5), then u
 spike keeps only counters in its shared preferences (`spike_phone.xml`); nothing needs to be pulled from the phone.
 
 ## Owner session (one evening, one night)
-To be given as exact steps when the APKs are ready.
+APKs: CI run 49050879995 (artifacts `cotorra-spike-debug`, `cotorra-spike-phone-debug`, same debug certificate
+SHA-256 `c5facae1...4c237f4f`). The main session installs them with the owner's permission. Battery and background
+settings of ColorOS Watch stay at their defaults for the first night: question 1 asks what the defaults allow.
+
+Evening (about 25 min, the phone nearby):
+1. **1 Permissions**: grant every item.
+2. **2 Vibration**: Strong (alarm), Soft pulse, Soft x3. Owner reports whether soft and strong are clearly different.
+3. Bedtime mode and Do Not Disturb on. **3 Test alarm** -> Test alarm in 2 min; screen off, wrist down. Owner reports:
+   vibration felt or not, whether the ringing screen appeared by itself; then Stop ringing.
+4. **4 Heart-rate A/B** -> Start A/B, screen off, 10 minutes wearing the watch.
+5. **7 Data Layer**: Nodes, Capability, Ping, Urgent DataItem; phone Bluetooth off, Ping and Nodes again; Bluetooth on,
+   after one minute Ping again.
+6. Off-wrist check: watch off the wrist for one minute, then back on.
+7. **5 Night test**: set the wake time, Start night test, battery >= 60 %, not on the charger; Bedtime mode stays on.
+
+Morning: the alarm rings at the wake time -> Stop ringing. Owner reports how it felt and the battery level. Then the main
+session pulls the logs into `.data/spike/` and uninstalls both spike apps (with permission).
 
 ## Results
 None yet.
